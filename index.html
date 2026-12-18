@@ -77,6 +77,19 @@ button:disabled{opacity:.45;cursor:default}
 #g_list .slot b{font-size:16px}#g_list .slot.used{opacity:.5}
 #olog{max-height:150px;overflow:auto;font-size:13px;border-top:2px dashed var(--cream2);padding-top:6px;columns:2}#olog div{break-inside:avoid}
 .touch #quick,.touch #logtab .kb{display:none}.touch #res{width:340px;min-width:0}.touch #res span{width:78px}.touch #threat .nz{display:none}
+.uiopen #logtab,.uiopen #logbox{display:none!important}
+#toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translate(-50%,12px);z-index:70;padding:8px 18px;font-weight:800;font-size:17px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;white-space:nowrap;border-color:#4f9a35}
+#buildtools{position:fixed;left:calc(170px + env(safe-area-inset-left));bottom:calc(86px + env(safe-area-inset-bottom));display:flex;gap:8px;z-index:5}
+#buildtools button{display:flex;flex-direction:column;align-items:flex-start;min-height:44px;padding:3px 12px;font-size:13px;line-height:1.15;border-width:2px;box-shadow:0 3px 0 #4a2a10}
+#buildtools button.tog{background:#dfe9f2;border-color:#3f6e9a}#buildtools button.tog.sel{background:#5aa0d8;color:#fff;text-shadow:0 1px 0 #1d3f5f}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.touch #toast{bottom:calc(14px + env(safe-area-inset-bottom))}
+#mbuild.closing{background:#e8785a;color:#fff;text-shadow:0 1px 0 #6b1d10}
+#buildbar button[data-done]{background:#e8785a;color:#fff;text-shadow:0 1px 0 #6b1d10}
+#mapclose{position:fixed;z-index:6;top:calc(50% - min(260px,45vmin) + 8px);right:calc(50% - min(260px,45vmin) + 8px);min-height:40px;padding:4px 14px}
+#logclose{display:none;top:6px;right:6px;min-height:34px;padding:2px 10px}.touch #logclose{display:block}#logbox{position:fixed}
+.touch .modal .close,.touch #setclose{position:sticky;top:0;float:right;z-index:3;min-height:44px;padding:4px 16px;margin:-4px -6px 6px 10px;box-shadow:0 3px 0 #4a2a10,0 6px 14px rgba(0,0,0,.25)}
+.touch .modal{max-height:calc(100vh - 16px)}
 #ind{position:absolute;inset:0;width:100%;height:100%}
 #vign{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 55%,rgba(170,20,10,.55));opacity:0;transition:opacity .25s}
 </style>
@@ -152,7 +165,7 @@ button:disabled{opacity:.45;cursor:default}
 .sets b{float:right}
 .sets input{width:100%;height:30px;accent-color:#8a5428}
 </style>
-<div id="menubar" class="hide"><button data-m="pause">Menu<small>Esc</small></button><button data-m="inv">Character<small>Tab</small></button><button data-m="surv">Survivors<small>N</small></button><button data-m="craft">Craft<small>C</small></button><button data-m="build">Build<small>B</small></button><button data-m="map">Map<small>M</small></button></div>
+<div id="menubar" class="hide"><button data-m="pause">Menu<small>Esc</small></button><button data-m="inv">Character<small>Tab</small></button><button data-m="surv">Survivors<small>N</small></button><button data-m="craft">Craft<small>C</small></button><button data-m="build" id="mbuild">Build<small>B</small></button><button data-m="map">Map<small>M</small></button></div>
 <style>
 #logtab{position:fixed;left:12px;bottom:12px;font-size:13px;padding:2px 10px;min-height:28px;z-index:3}
 #logbox{position:fixed;left:12px;bottom:46px;width:min(380px,calc(100vw - 24px));max-height:min(52vh,460px);display:flex;flex-direction:column;padding:8px 6px 8px 12px;z-index:3}
@@ -163,7 +176,7 @@ button:disabled{opacity:.45;cursor:default}
 #logitems .lrow b{font-weight:600;opacity:.6;margin-right:4px}
 </style>
 <button id="logtab" class="hide">Log <span class="kb">(L)</span></button>
-<div id="logbox" class="panel hide"><h3>Camp log <small style="font-size:12px;font-weight:400">newest at the bottom</small></h3><div id="logitems"></div></div>
+<div id="logbox" class="panel hide"><button id="logclose" class="close">Close</button><h3>Camp log <small style="font-size:12px;font-weight:400">newest at the bottom</small></h3><div id="logitems"></div></div>
 <div id="buildbar" class="panel hide"></div>
 <style>
 #touch{position:fixed;inset:0;pointer-events:none;display:none}
@@ -272,6 +285,8 @@ button:disabled{opacity:.45;cursor:default}
 <label for="s_sfx">Sound effects volume <b id="v_sfx"></b><input type="range" id="s_sfx" min="0" max="100" step="5"></label>
 </div><p style="font-size:14px">Difficulty changes how hard zombies hit, how tough they are, and the odds of a nightly assault. Daytime lasts 5 minutes on days 1–2, 6 minutes on days 3–5 and 7 minutes from day 6, scaled by the daytime slider. Nights get 30 seconds longer every night, up to 5 minutes. Changes apply right away and are remembered in this browser.</p></div>
 <canvas id="bigmap" class="panel hide" width="520" height="520" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,90vmin);height:min(520px,90vmin);image-rendering:pixelated"></canvas>
+<button id="mapclose" class="hide">Close map</button>
+<div id="toast" class="panel"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -420,7 +435,8 @@ const GT={GRASS:0,FOREST:1,ASPH:2,DIRT:3,FIELD:4,WATER:5,WALK:6,LOT:7};
 const ground=new Uint8Array(G*G),block=new Uint8Array(G*G),resv=new Uint8Array(G*G),nodeAt=new Int32Array(G*G).fill(-1),sAt=new Array(G*G).fill(null);
 const CITY={x:140,z:62},START={x:101,z:112},LAKE={x:42,z:170,r:15};
 const ZONES=[56,112],ZONE_DAYS=[3,6];
-const buildings=[],nodes=[],lootDefs=[];
+const buildings=[],nodes=[],lootDefs=[],yardDecor=[];
+const YARD={swing:{n:'swing set',give:{wood:3,scrap:2}},line:{n:'clothesline',give:{scrap:2}},grill:{n:'BBQ grill',give:{scrap:2}},woodpile:{n:'woodpile',give:{wood:4}},mower:{n:'lawn mower',give:{scrap:2,iron:1}},doghouse:{n:'doghouse',give:{wood:3}},picnic:{n:'picnic table',give:{wood:3,scrap:1}},trampoline:{n:'trampoline',give:{scrap:2,cloth:1}}};
 let fences=[];
 function rollLoot(table,n,r=R){const T=LOOT[table],tot=T.reduce((s,e)=>s+e[3],0),out=[];for(let i=0;i<n;i++){let q=r()*tot;for(const e of T){q-=e[3];if(q<=0){out.push(e[1]?[e[0],rint(e[1],e[2],r)]:[e[0]==='rifle_g'?'rifle':e[0],0,e[0]==='rifle_g']);break}}}return out}
 function addBuilding(cx,cz,w,d,type,r,extra={}){
@@ -464,7 +480,7 @@ function genWorld(){
  const farmOK=(fx,fz)=>{if(fx<4||fz<4||fx+17>G-4||fz+18>G-4)return false;for(let z=fz-2;z<fz+17;z++)for(let x=fx-2;x<fx+16;x++){const g=ground[idx(x,z)];if(g===GT.ASPH||g===GT.DIRT||g===GT.WATER||block[idx(x,z)]||g===GT.FIELD||(resv[idx(x,z)]&&g!==GT.GRASS)||Math.hypot(x-START.x,z-START.z)<13)return false}return true};
  // one small farm close to camp, inside the first explorable area
  let nearFarm=null;for(let d=19;d<=27&&!nearFarm;d++)for(const a of[0,.25,-.25,.5,-.5,.8,-.8,1.2,-1.2,1.6,-1.6]){const fx=Math.round(START.x+Math.sin(a)*d-6),fz=Math.round(START.z+Math.cos(a)*d-7);if(farmOK(fx,fz)&&Math.hypot(fx+2-START.x,fz+4-START.z)*CELL<ZONES[0]-6){nearFarm=[fx,fz];break}}
- while(farms<16&&tries++<1500){
+ while(farms<8&&tries++<1500){
   let fx,fz;if(nearFarm&&farms===0){[fx,fz]=nearFarm}else{fx=rint(16,G-32,r);fz=rint(16,G-32,r);
   if(Math.hypot(fx+6-CITY.x,fz+7-CITY.z)<70||Math.hypot(fx+6-START.x,fz+7-START.z)<24||Math.hypot(fx+6-LAKE.x,fz+7-LAKE.z)<26)continue;
   if(!farmOK(fx,fz))continue}
@@ -475,6 +491,23 @@ function genWorld(){
   for(let x=fx-1;x<=fx+12;x++)for(const z of[fz+6,fz+14]){if(z===fz+6&&(x===fx+5||x===fx+6))continue;block[idx(x,z)]=1;fences.push([x,z,0])}
   for(let z=fz+7;z<fz+14;z++)for(const x of[fx-1,fx+12]){block[idx(x,z)]=1;fences.push([x,z,1])}
   farms++}
+ // country home clusters: 2-3 run-down houses sharing a dirt lane, with yard stuff out back
+ const rc=rng(SEED+313);let homes=0;tries=0;
+ const clOK=(x0,z0,w)=>{if(x0<6||z0<6||x0+w>G-6||z0+13>G-6)return false;for(let z=z0;z<z0+13;z++)for(let x=x0;x<x0+w;x++){const i=idx(x,z),g=ground[i];if(g===GT.ASPH||g===GT.DIRT||g===GT.WATER||g===GT.FIELD||block[i]||resv[i])return false}return true};
+ const LOOTY=['swing','line','grill','woodpile','mower','doghouse','picnic','trampoline'],DECOR=['gnome','birdbath','wagon','pool','chair','tire'];
+ const putYard=(x,z,k,ry)=>{const i=idx(x,z);if(!inG(x,z)||block[i]||nodeAt[i]>=0)return false;if(YARD[k]){nodes.push({t:'yard',k,c:i,x:cc(x),z:cc(z),amt:1,amt0:1,rot:ry});nodeAt[i]=nodes.length-1}else yardDecor.push([k,cc(x),cc(z),ry]);return true};
+ while(homes<6&&tries++<3000){const n=homes%2===0?3:2,w=n*7+4,x0=rint(16,G-16-w,rc),z0=rint(16,G-30,rc);
+  if(Math.hypot(x0+w/2-CITY.x,z0+6-CITY.z)<66||Math.hypot(x0+w/2-START.x,z0+6-START.z)<26||Math.hypot(x0+w/2-LAKE.x,z0+6-LAKE.z)<24)continue;
+  if(!clOK(x0-1,z0-1,w+2))continue;
+  for(let z=z0;z<z0+13;z++)for(let x=x0;x<x0+w;x++){resv[idx(x,z)]=1;ground[idx(x,z)]=GT.GRASS}
+  const lz=z0+9;for(let x=x0;x<x0+w;x++)ground[idx(x,lz)]=GT.DIRT;
+  const yard=['swing','line'];while(yard.length<n+2)yard.push(pick(LOOTY.slice(2),rc));for(let k=yard.length-1;k>0;k--){const j=Math.floor(rc()*(k+1));[yard[k],yard[j]]=[yard[j],yard[k]]}
+  for(let h=0;h<n;h++){const hx=x0+2+h*7,hz=z0+4+(rc()<.5?0:1);const b=addBuilding(hx,hz,4,3,'house',rc);if(!b)continue;
+   for(let z=hz+3;z<lz;z++)ground[idx(hx+2,z)]=GT.DIRT;
+   putYard(hx+(rc()<.5?0:3),hz-2,yard.shift(),(rc()-.5)*.5);if(h===n-1)while(yard.length)putYard(hx+5,hz-1-yard.length,yard.shift(),Math.PI/2);
+   if(rc()<.8)putYard(hx+(rc()<.5?1:2),hz-3,pick(DECOR,rc),rc()*6);if(rc()<.6)putYard(hx-1,hz+(rc()<.5?0:2),pick(DECOR,rc),rc()*6);
+   yardDecor.push(['mailbox',cc(hx+3)+.6,cc(lz-1)+.7,0])}
+  homes++}
  // resource nodes
  for(let z=1;z<G-1;z++)for(let x=1;x<G-1;x++){const i=idx(x,z);if(block[i]||resv[i])continue;const g=ground[i];const dC=Math.hypot(x-CITY.x,z-CITY.z);
   if(g===GT.ASPH||g===GT.DIRT){if(r()<(dC<40?.03:.008)&&Math.hypot(x-START.x,z-START.z)>14){nodes.push({t:'wreck',c:i,x:cc(x),z:cc(z),amt:3,amt0:3,rot:(r()<.5?0:Math.PI/2)+(r()-.5)*.4,col:pick([0xc0392b,0x2f6fd0,0xe0b84a,0x6aa84f,0xdedede,0x7d5a8a],r)});nodeAt[i]=nodes.length-1;block[i]=1}continue}
@@ -601,6 +634,7 @@ function buildStatic(){
  const bmg=new Merger();for(const[a,b,c]of[[.5,.9,.3],[-.4,1,.35],[.1,1.25,-.4],[-.2,.7,.6],[.45,.6,-.3]])bmg.box(.2,.2,.2,a,b,c,0xd7263d);berryIM=mk(bmg.build(),new THREE.MeshLambertMaterial({vertexColors:true}),bushes.length);bushes.forEach((n,i)=>n.ii=i);
  const wg=new Merger();wg.box(1.75,.7,3.7,0,.6,0,0xffffff);wg.box(1.5,.62,1.8,0,1.25,-.2,0xffffff);wg.box(1.52,.5,1.6,0,1.25,-.2,0x445566);for(const[a,b]of[[.8,1.1],[-.8,1.1],[.8,-1.2],[-.8,-1.2]])wg.box(.3,.6,.6,a,.3,b,0x222222);
  const wrecks=nodes.filter(n=>n.t==='wreck');wreckIM=mk(wg.build(),new THREE.MeshLambertMaterial({vertexColors:true}),wrecks.length);wrecks.forEach((n,i)=>n.ii=i);
+ buildYard();
  const cg=new Merger();for(const[a,b,hh]of[[-.5,-.4,.8],[.45,-.5,.6],[-.35,.5,.7]]){cg.box(.12,hh,.12,a,hh/2,b,0x6f7a36);cg.geo(a,hh+.12,b,.28,.5,.28,coneG,0xb8963a)}
  const crops=nodes.filter(n=>n.t==='crop');cropIM=mk(cg.build(),new THREE.MeshLambertMaterial({vertexColors:true}),crops.length);crops.forEach((n,i)=>n.ii=i);
  markerIM=mk(new THREE.OctahedronGeometry(.32,0),new THREE.MeshBasicMaterial({color:0xffd23f}),buildings.length);markerIM.castShadow=false;
@@ -611,7 +645,33 @@ function buildStatic(){
  mx.putImageData(id,0,0);
 }
 const dummy=new THREE.Object3D();
+function yardGeo(k){const m=new Merger(),RUST=0x8a4a36,BLK=0x2a2a2a,WD=0x8a6a44,WD2=0x6e5232;
+ if(k==='swing'){for(const x of[-1.3,1.3])for(const zz of[-.45,.45])m.boxE(.09,2.3,.09,x,1.05,zz*.9,RUST,zz>0?-.38:.38,0,0);m.box(2.8,.1,.1,0,2.1,0,RUST);
+  for(const x of[-.55,.45]){for(const o of[-.18,.18])m.box(.03,1.45,.03,x+o,1.35,0,0x777777);m.box(.48,.06,.26,x,.6,0,x<0?0x2f62a8:0xd8a23a)}m.boxE(.5,.05,1.6,1.05,.55,.55,0xc8c0a8,-.55,0,0)}
+ else if(k==='line'){for(const x of[-1.7,1.7]){m.box(.1,1.95,.1,x,.98,0,0x7a7a72);m.box(.08,.08,.9,x,1.9,0,0x7a7a72)}for(const zz of[-.3,0,.3])m.box(3.4,.02,.02,0,1.88,zz,0xdedede);
+  [[-1.1,-.3,0xc9a8f0,.5],[-.4,-.3,0xe8e2d0,.6],[.5,0,0x5a7ab8,.45],[1.1,.3,0xd04a3a,.55],[-.9,.3,0xe8c44a,.4]].forEach(([x,zz,c,h])=>m.box(.45,h,.03,x,1.87-h/2,zz,c))}
+ else if(k==='grill'){m.geo(0,.85,0,.42,.38,.42,cylG,BLK);m.geo(0,1.04,0,.42,.28,.42,domeG,0x333333);for(const a of[0,2.1,4.2])m.boxE(.05,.85,.05,Math.sin(a)*.3,.42,Math.cos(a)*.3,0x444444,Math.cos(a)*.25,0,-Math.sin(a)*.25);m.box(.12,.06,.12,0,1.33,0,0x666666)}
+ else if(k==='woodpile'){for(let r=0;r<3;r++)for(let c=0;c<4-r;c++)m.box(1.5,.26,.26,0,.14+r*.24,(c-(3-r)/2)*.27,[WD,WD2,0x9a7a52][(r+c)%3]);m.box(.06,.06,.06,0,0,0,WD)}
+ else if(k==='mower'){m.box(.62,.28,.72,0,.3,0,0xb03a2a);m.box(.3,.22,.3,0,.52,-.05,0x333333);for(const x of[-.33,.33])for(const zz of[-.3,.3])m.box(.08,.2,.2,x,.12,zz,BLK);m.boxE(.05,.9,.05,-.22,.75,.6,0x555555,-.6,0,0);m.boxE(.05,.9,.05,.22,.75,.6,0x555555,-.6,0,0);m.box(.5,.05,.05,0,1.12,.85,0x555555)}
+ else if(k==='doghouse'){m.box(1.1,.8,1.2,0,.4,0,0xa8743f);m.geo(0,.8,0,1.3,.55,1.35,prismG,0x8a3a2a,Math.PI/2);m.box(.42,.5,.03,0,.27,.61,0x1e140c);m.box(.3,.12,.2,.75,.06,.6,0x9aa0a6)}
+ else if(k==='picnic'){m.box(1.7,.08,.8,0,.76,0,WD);for(const zz of[-.62,.62])m.box(1.7,.07,.28,0,.45,zz,WD2);for(const x of[-.6,.6]){m.boxE(.08,.85,.08,x,.4,-.2,WD2,.5,0,0);m.boxE(.08,.85,.08,x,.4,.2,WD2,-.5,0,0)}}
+ else if(k==='trampoline'){m.geo(0,.62,0,1.35,.06,1.35,cylG,0x2f5aa0);m.geo(0,.64,0,1.18,.06,1.18,cylG,0x1c1c1c);for(const a of[0,1.57,3.14,4.71])m.box(.07,.62,.07,Math.sin(a)*1.25,.31,Math.cos(a)*1.25,0x777777)}
+ return m.build()}
+function decorInto(m,k,x,z,ry){const R2=(a,b)=>[x+a*Math.cos(ry)+b*Math.sin(ry),z-a*Math.sin(ry)+b*Math.cos(ry)];const at=(a,b)=>R2(a,b);
+ if(k==='gnome'){const[a,b]=at(0,0);m.box(.22,.28,.18,a,.14,b,0x3a6ab0,ry);m.box(.18,.16,.16,a,.36,b,0xf0c8a0,ry);m.geo(a,.44,b,.13,.3,.13,coneG,0xc0302a);m.box(.16,.1,.05,a,.3,b+.08,0xf2f2ea,ry)}
+ else if(k==='birdbath'){m.geo(x,.4,z,.08,.8,.08,cylG,0x9a958a);m.geo(x,.82,z,.38,.1,.38,cylG,0xa8a396);m.geo(x,.87,z,.3,.02,.3,cylG,0x5a7a72)}
+ else if(k==='wagon'){m.box(.9,.22,.5,x,.32,z,0xb8342c,ry);for(const[a,b]of[[-.3,-.24],[.3,-.24],[-.3,.24],[.3,.24]]){const[p,q]=at(a,b);m.box(.18,.18,.06,p,.12,q,0x1c1c1c,ry)}const[p,q]=at(.65,0);m.box(.4,.04,.04,p,.3,q,0x333333,ry)}
+ else if(k==='pool'){m.geo(x,.12,z,.95,.24,.95,cylG,0x3a8fd0);m.geo(x,.2,z,.85,.06,.85,cylG,0x6a8a6a)}
+ else if(k==='chair'){m.box(.5,.06,.5,x,.45,z,0xe8e2d0,ry);const[p,q]=at(0,-.24);m.box(.5,.5,.05,p,.7,q,0xe8e2d0,ry);for(const[a,b]of[[-.22,-.22],[.22,-.22],[-.22,.22],[.22,.22]]){const[u,v]=at(a,b);m.box(.05,.45,.05,u,.22,v,0xd8d2c0)}}
+ else if(k==='tire'){m.geo(x,.15,z,.45,.3,.45,cylG,0x1e1e1e);m.geo(x,.31,z,.3,.04,.3,cylG,0x4a3a26);for(let i=0;i<3;i++)m.geo(x+(i-1)*.15,.38,z+(i%2)*.1,.07,.14,.07,coneG,[0xd8a23a,0xc0302a,0xe8e2d0][i])}
+ else if(k==='mailbox'){m.box(.08,1,.08,x,.5,z,0x6e5232);m.box(.22,.22,.42,x,1.08,z,0x55606a);m.box(.04,.14,.04,x+.13,1.2,z+.1,0xc0302a)}}
+let yardMeshes=[];
+function buildYard(){const mat=new THREE.MeshLambertMaterial({vertexColors:true}),geos={};
+ for(const n of nodes)if(n.t==='yard'){const g=geos[n.k]||(geos[n.k]=yardGeo(n.k));const me=new THREE.Mesh(g,mat);me.position.set(n.x,0,n.z);me.rotation.y=n.rot||0;me.castShadow=true;me.receiveShadow=true;me.matrixAutoUpdate=false;me.updateMatrix();scene.add(me);n.mesh=me;yardMeshes.push(me)}
+ if(yardDecor.length){const m=new Merger();for(const[k,x,z,ry]of yardDecor)decorInto(m,k,x,z,ry);const me=new THREE.Mesh(m.build(),mat);me.castShadow=true;me.receiveShadow=true;scene.add(me)}}
+function lootYard(n){if(n.amt<=0)return;const Y=YARD[n.k];n.amt=0;const parts=[];for(const k in Y.give){addRes(k,Y.give[k]);parts.push(`${k} ×${Y.give[k]}`)}msg(`Stripped the ${Y.n}: ${parts.join(', ')}`);burst(n.x,.8,n.z,0x8a8f95,10,4);sfx('chop');makeNoise(n.x,n.z,8,4);nodeVisual(n)}
 function nodeVisual(n){
+ if(n.t==='yard'){if(n.mesh)n.mesh.visible=n.amt>0;return}
  const on=n.amt>0;const set=(im,i,x,y,z,s,ry,col)=>{dummy.position.set(x,y,z);dummy.rotation.set(0,ry||0,0);dummy.scale.set(s,s,s);if(!on&&im!==berryIM)dummy.scale.set(0,0,0);dummy.updateMatrix();im.setMatrixAt(i,dummy.matrix);if(col!==undefined){im.setColorAt(i,tmpC.setHex(col))}im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true};
  if(n.t==='tree'){set(treeIM.trunk,n.ti,n.x,0,n.z,n.s,n.rot);const hd=hash2(n.c,7,7);const fc=n.kind==='pine'?(hd<.12?0x6a5e3a:hash2(n.c,1,2)>.5?0x2f5a34:0x36633a):hd<.16?0x6e6450:n.autumn?(hash2(n.c,2,2)>.5?0x9a6a30:0x8a7a3a):pick([0x4f7e3c,0x466f36,0x5a843f],()=>hash2(n.c,3,3));set(treeIM[n.kind],n.fi,n.x,0,n.z,n.s,n.rot,SNOW?tmpC.setHex(fc).lerp(new THREE.Color(0xeef4ff),.62).getHex():fc)}
  else if(n.t==='rock'){dummy.position.set(n.x,0,n.z);dummy.rotation.set(0,n.rot,0);dummy.scale.set(on?n.s*1.1:0,on?n.s*.8:0,on?n.s:0);dummy.updateMatrix();rockIM.setMatrixAt(n.ii,dummy.matrix);rockIM.setColorAt(n.ii,tmpC.setHex(hash2(n.c,5,5)>.5?0x9aa0a6:0x8a9096));rockIM.instanceMatrix.needsUpdate=true;rockIM.instanceColor.needsUpdate=true}
@@ -1160,6 +1220,7 @@ function findFocus(){const P=player;let best=null,bd=1e9;const cand=(key,d,label
  for(let dz=-2;dz<=2;dz++)for(let dx=-2;dx<=2;dx++){const x=pcx+dx,z=pcz+dz;if(!inG(x,z))continue;const c=idx(x,z);const ni=nodeAt[c];
   if(ni>=0){const n=nodes[ni];if(n.amt>0){const d=Math.hypot(n.x-P.x,n.z-P.z)-.6;if(d<2.2){const axe=state.eq.melee?.id==='axe'?2:1;
    const pick=state.eq.melee?.id==='pickaxe'?2:1;if(n.t==='iron'&&!owned('pickaxe')){cand('r'+ni,d,'Iron ore: you need a pickaxe (craft one at a workbench)',false,()=>msg('You need a pickaxe to mine iron. Craft one at a workbench.','#ffd0a0'));continue}
+   if(n.t==='yard'){cand('r'+ni,d,`Scavenge ${YARD[n.k].n}`,true,()=>lootYard(n),1.6);continue}
    const L={iron:['Mine iron ore',2.4/pick],tree:['Chop tree',1.4/axe],rock:['Break rock',1.7/pick],wreck:['Strip wreck for scrap',1.9],bush:['Pick berries',.7],crop:['Harvest crops',.7]}[n.t];cand('r'+ni,d,L[0],true,()=>gather(n),L[1]/gat)}}}
   const s=sAt[c];if(s){const d=Math.hypot(s.mesh.position.x-P.x,s.mesh.position.z-P.z)-(s.t==='camp'?1.2:.4);if(d<2.4){
    if(WUP[s.t]&&(s.lv||1)<WUP[s.t].length)cand('w'+s.id,d+.3,`Reinforce ${BD[s.t].n.toLowerCase()} to level ${(s.lv||1)+1} (${costStr(wallUpCost(s))})`,false,()=>upgradeWall(s));
@@ -1253,14 +1314,20 @@ function tryPlace(x,z,quiet){const d=BD[buildSel];if(buildSel==='upgrade'){const
  pay(d.cost);addStruct(buildSel,x,z,undefined,mountBase(buildSel,x,z));sfx('build');burst(cc(x),.5,cc(z),0xc8a06a,5,3);makeNoise(cc(x),cc(z),14,isNight()?6:0);renderBuildBar()}
 function demolish(){const{x,z}=hoverCell();if(!inG(x,z))return;const bp=blueprints.find(b=>b.cx===x&&b.cz===z);if(bp){removeBlueprint(bp);sfx('click');return}let s=sAt[idx(x,z)];if(!s||s.t==='camp')return;if(s.top)s=s.top;const d=BD[s.t];for(const k in d.cost)addRes(k,Math.floor(d.cost[k]/2));removeStruct(s);sfx('chop');msg(`Demolished ${d.n} (half refunded).`);renderBuildBar()}
 $('qheal').addEventListener('click',()=>{heal();canvas.focus()});$('logtab').addEventListener('click',()=>toggleLog());$('qeat').addEventListener('click',()=>{eat();canvas.focus()});
-function renderBuildBar(){const bb=$('buildbar');const order=touchMode&&!structs.some(s=>s.t==='workbench')?['workbench',...BORDER.filter(t=>t!=='workbench')]:BORDER;bb.innerHTML=order.map(t=>{const i=BORDER.indexOf(t);const d=BD[t];const ok=has(d.cost)&&(!d.req||structs.some(s=>s.t===d.req));return`<button data-b="${t}" class="${t===buildSel?'sel':''}" style="${ok?'':'opacity:.55'}"><b>${!touchMode&&i<10?(i+1)%10+' · ':t==='upgrade'?'U · ':''}${d.n}</b><span>${t==='upgrade'?'cost varies by wall':costStr(d.cost)}</span></button>`}).join('')+`<button data-bp="1" class="${bpMode?'sel':''}" title="Plan structures for builders (X)"><b>${touchMode?'':'X · '}Blueprint ${bpMode?'ON':'OFF'}</b><span>${bpMode?'free to plan, builders build it':'plan for your builders'}</span></button>${touchMode?`<button data-rm="1" class="${rmMode?'sel':''}"><b>Remove ${rmMode?'ON':'OFF'}</b><span>tap to tear down</span></button>`:''}<div id="buildhint"><b>${BD[buildSel].n}:</b> ${BD[buildSel].desc||'Click and drag to draw a line'} · ${bpMode?'<b>Blueprint mode:</b> nothing is spent until a builder builds it':'place inside the gold ring'} · ${touchMode?'Remove gives half back · tap Build to exit':'right click removes (half refund) · B to exit'}</div>`}
-$('buildbar').addEventListener('click',e=>{const rm=e.target.closest('[data-rm]');if(rm){rmMode=!rmMode;renderBuildBar();return}const p=e.target.closest('[data-bp]');if(p){bpMode=!bpMode;renderBuildBar();canvas.focus();return}const b=e.target.closest('[data-b]');if(b){buildSel=b.dataset.b;renderBuildBar();canvas.focus()}});
+function renderBuildBar(){const bb=$('buildbar');const order=touchMode&&!structs.some(s=>s.t==='workbench')?['workbench',...BORDER.filter(t=>t!=='workbench')]:BORDER;const done=`<button data-done="1"><b>✕ Done</b><span>close build mode</span></button>`,bpB=`<button data-bp="1" class="tog ${bpMode?'sel':''}" title="Plan structures for builders (X)"><b>${touchMode?'':'X · '}Blueprint ${bpMode?'ON':'OFF'}</b><span>${bpMode?'free to plan, builders build it':'plan for your builders'}</span></button>`,rmB=`<button data-rm="1" class="tog ${rmMode?'sel':''}"><b>Remove ${rmMode?'ON':'OFF'}</b><span>tap a structure to remove it</span></button>`;
+ bb.innerHTML=(touchMode?`<div id="buildtools">${done}${bpB}${rmB}</div>`:done)+order.map(t=>{const i=BORDER.indexOf(t);const d=BD[t];const ok=has(d.cost)&&(!d.req||structs.some(s=>s.t===d.req));return`<button data-b="${t}" class="${t===buildSel?'sel':''}" style="${ok?'':'opacity:.55'}"><b>${!touchMode&&i<10?(i+1)%10+' · ':t==='upgrade'?'U · ':''}${d.n}</b><span>${t==='upgrade'?'cost varies by wall':costStr(d.cost)}</span></button>`}).join('')+(touchMode?'':bpB)+`<div id="buildhint"><b>${BD[buildSel].n}:</b> ${BD[buildSel].desc||'Click and drag to draw a line'} · ${bpMode?'<b>Blueprint mode:</b> nothing is spent until a builder builds it':'place inside the gold ring'} · ${touchMode?'Remove gives half back · tap Build to exit':'right click removes (half refund) · B to exit'}</div>`}
+let toastT=0;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),1800)}
+function syncBuildBtn(){const b=$('mbuild');b.classList.toggle('closing',buildMode);b.innerHTML=buildMode?`✕ Close build${touchMode?'':'<small>B</small>'}`:'Build<small>B</small>'}
+function setMap(on){on=on===undefined?$('bigmap').classList.contains('hide'):on;$('bigmap').classList.toggle('hide',!on);$('mapclose').classList.toggle('hide',!on);if(on)drawMap($('bigmap'),true)}
+$('mapclose').addEventListener('click',()=>setMap(false));$('bigmap').addEventListener('click',()=>setMap(false));
+$('logclose').addEventListener('click',()=>{if(!$('logbox').classList.contains('hide'))toggleLog()});
+$('buildbar').addEventListener('click',e=>{if(e.target.closest('[data-done]')){toggleBuild();return}const rm=e.target.closest('[data-rm]');if(rm){rmMode=!rmMode;renderBuildBar();return}const p=e.target.closest('[data-bp]');if(p){bpMode=!bpMode;renderBuildBar();canvas.focus();return}const b=e.target.closest('[data-b]');if(b){buildSel=b.dataset.b;renderBuildBar();canvas.focus()}});
 
 
 /* ================= PANELS ================= */
 function openPanel(p){closePanels();uiOpen=p;$(p).classList.remove('hide');if(p==='inv')renderInv();if(p==='surv')renderSurv();if(p==='craft')renderCraft();if(p==='gifts')renderGifts();mouse.down=false}
-function closePanels(){for(const p of['inv','surv','craft','tip','bigmap','gifts'])$(p).classList.add('hide');uiOpen=null;canvas.focus()}
-function toggleMap(){if(uiOpen==='bigmap'){closePanels();return}closePanels();uiOpen='bigmap';$('bigmap').classList.remove('hide');drawMap($('bigmap'),true);mouse.down=false;for(const k in K)K[k]=false}
+function closePanels(){$('mapclose').classList.add('hide');for(const p of['inv','surv','craft','tip','bigmap','gifts'])$(p).classList.add('hide');uiOpen=null;canvas.focus()}
+function toggleMap(){if(uiOpen==='bigmap'){closePanels();return}closePanels();uiOpen='bigmap';$('bigmap').classList.remove('hide');$('mapclose').classList.remove('hide');drawMap($('bigmap'),true);mouse.down=false;for(const k in K)K[k]=false}
 $('bigmap').addEventListener('click',closePanels);
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closePanels));
 const SOFT={cap:1,beanie:1,cowboy:1,leather:1,padded:1};
@@ -1300,7 +1367,7 @@ $('surv').addEventListener('click',e=>{const t=e.target;
 function nearBench(){return structs.some(s=>s.t==='workbench'&&dist(s.mesh.position,player)<4.5)}
 function renderCraft(){const wb=nearBench();$('craftinfo').textContent=wb?'You are at a workbench. Crafting is noisy, so it adds to the noise meter at night.':'Workbench recipes need you to stand next to a workbench.';
  $('craftlist').innerHTML=RECIPES.map((r,i)=>{const ok=has(r.cost)&&(!r.wb||wb);if(r.radio&&radioBuilt)return`<div class="slot"><span class="nm"><b>Radio</b><small>Rescue lands at dawn on day ${rescueDay}</small></span></div>`;return`<div class="slot"><span class="nm"><b>${r.n}</b><small>${costStr(r.cost)}${r.wb?' · workbench':''}</small></span><button data-r="${i}" ${ok?'':'disabled'}>Make</button></div>`}).join('')}
-$('craft').addEventListener('click',e=>{const i=e.target.dataset.r;if(i===undefined)return;const r=RECIPES[i];if(!has(r.cost)||(r.radio&&radioBuilt))return;pay(r.cost);if(r.radio){callRescue();renderCraft();return}if(r.item)state.bag.push({id:r.item});for(const k in r.out||{})addRes(k,r.out[k]);sfx('build');msg(`Crafted ${r.n}.`);makeNoise(player.x,player.z,12,r.wb?8:0);renderCraft()});
+$('craft').addEventListener('click',e=>{const i=e.target.dataset.r;if(i===undefined)return;const r=RECIPES[i];if(!has(r.cost)||(r.radio&&radioBuilt))return;pay(r.cost);if(r.radio){callRescue();toast('Radio built!');renderCraft();return}if(r.item)state.bag.push({id:r.item});for(const k in r.out||{})addRes(k,r.out[k]);sfx('build');msg(`Crafted ${r.n}.`);toast(`Crafted ${r.n}`);makeNoise(player.x,player.z,12,r.wb?8:0);renderCraft()});
 
 
 /* ================= HUD ================= */
@@ -1334,7 +1401,7 @@ function drawMap(cv,full){const x=cv.getContext('2d'),W=cv.width;x.imageSmoothin
  if(full){x.fillStyle='#3b2210';x.font='700 15px Nunito,sans-serif';x.fillText('N',W/2-5,16);x.textAlign='right';x.fillText(touchMode?'Tap to close':'M to close',W-8,W-10);x.textAlign='left';x.fillText('City',(CITY.x+8)*s,(CITY.z-10)*s)}}
 
 /* ================= SAVE / LOAD ================= */
-const SAVE_KEY='deadacres_save_v2';
+const SAVE_KEY='deadacres_save_v3';
 function serialize(){return JSON.stringify({v:1,log:history.slice(-120),tut,tutNight,day,t:dayT,kills,searchedCount,p:{x:player.x,z:player.z,hp:player.hp,hunger:player.hunger,mode:player.mode},res,bag:state.bag,eq:state.eq,
  st:structs.map(s=>[s.t,s.cx,s.cz,Math.round(s.hp),+s.grow.toFixed(3),s.base?1:0,s.sup?1:0,s.lv||1]),bp:blueprints.map(b=>[b.t,b.cx,b.cz]),npcs:npcs.filter(n=>!n.dead).map(n=>({name:n.name,x:+n.x.toFixed(1),z:+n.z.toFixed(1),hp:n.hp,job:n.job,rec:n.rec,look:n.look,away:n.away,scav:n.scav,eq:n.eq,sup:n.sup})),
  nd:nodes.map((n,i)=>n.amt!==n.amt0?[i,n.amt]:null).filter(Boolean),bs:buildings.filter(b=>b.searched).map(b=>b.id),pf:partFrom,rb:radioBuilt,rd:rescueDay,gl:groundLoot.filter(l=>!l.dyn&&l.taken).map(l=>l.i)})}
@@ -1396,7 +1463,7 @@ function heal(kind){if(player.hp>=maxHP()){msg('You are at full health.');return
  else if(res.medkit>0){res.medkit--;player.hp=Math.min(maxHP(),player.hp+70);sfx('pick');msg('Used a medkit (+70 health).','#b8f0a0')}
  else msg('No bandages or medkits. Craft bandages from 2 cloth (C).');if(uiOpen==='inv')renderInv();updateHUD()}
 function eat(){if(player.hunger>95){msg("You're not hungry.");return}if(res.food>0){res.food--;player.hunger=Math.min(100,player.hunger+30);sfx('pick');msg('You eat some food.')}else msg('No food. Pick berries or search houses.');if(uiOpen==='inv')renderInv();updateHUD()}
-function toggleBuild(){buildMode=!buildMode;order=null;rmMode=false;touchAtk=false;$('buildbar').classList.toggle('hide',!buildMode);document.body.classList.toggle('building',buildMode);if(buildMode)renderBuildBar()}
+function toggleBuild(){buildMode=!buildMode;setTimeout(syncBuildBtn);order=null;rmMode=false;touchAtk=false;$('buildbar').classList.toggle('hide',!buildMode);document.body.classList.toggle('building',buildMode);if(buildMode)renderBuildBar()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!paused&&!gameOver){touchAtk=false;for(const k in K)K[k]=false;togglePause()}});
 function togglePause(){paused=!paused;$('pause').classList.toggle('hide',!paused);$('saveinfo').textContent=isNight()?"Saving is only possible in daylight.":'';$('bsave').disabled=isNight()}
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
@@ -1434,7 +1501,7 @@ const tArrow=new THREE.Mesh(new THREE.ConeGeometry(.55,1.1,4),new THREE.MeshBasi
 function tt(s){if(typeof s!=='string')return s;if(clickMode())return s.replace(/Walk up to a tree and <b>hold Space<\/b> to chop it/g,'<b>Click a tree</b> to walk over and chop it').replace(/Walk to a tree \(follow the gold arrow\) and hold Space to chop it/g,'Click a tree (follow the gold arrow) to chop it').replace(/Move with <b>WASD<\/b>, aim with the mouse\./g,'<b>Left click</b> to walk or use things, <b>right click</b> a zombie to fight it.').replace(/Press B, pick 8 · Workbench, and click near your camp/g,'Click <b>Build</b> at the top, pick Workbench, then click near your camp').replace(/Press <b>B<\/b> to open build mode/g,'Click <b>Build</b> at the top to open build mode').replace(/Keep chopping until/g,'Click more trees until');if(!touchMode)return s;return s.replace(/\[Space\] /g,'').replace(/([Hh])old Space/g,'$1old Use').replace(/Press <b>B<\/b>/g,'Tap <b>Build</b>').replace(/Press B\b/g,'Tap Build').replace(/pick 8 · Workbench/g,'pick Workbench').replace(/Hold Shift to sprint/g,'Push the joystick all the way to sprint').replace(/Move with <b>WASD<\/b>, aim with the mouse\./g,'Move with the joystick. Attack aims at the nearest zombie for you.').replace(/ \((C|N|B|M|X|Tab)\)/g,'').replace(/with Q\b/g,'with Swap').replace(/[Cc]lick and drag/g,m=>m[0]==='C'?'Tap and drag':'tap and drag').replace(/\bclick\b/g,'tap').replace(/\bClick\b/g,'Tap')}
 const TUT_STEPS=[()=>'Walk to a tree (follow the gold arrow) and hold Space to chop it',()=>`Keep chopping until you have 8 wood (${res.wood||0}/8)`,()=>'Press B, pick 8 · Workbench, and click near your camp'];
 function tip(title,html,skip){closePanels();$('tipt').textContent=title;$('tipb').innerHTML=tt(html);$('tip').scrollTop=0;$('tipskip').classList.toggle('hide',!skip);uiOpen='tip';$('tip').classList.remove('hide');mouse.down=false;for(const k in K)K[k]=false}
-$('tipok').addEventListener('click',closePanels);$('tipskip').addEventListener('click',()=>{tut=3;tutNight=true;remember('tut');remember('night');closePanels()});
+$('tipok').addEventListener('click',closePanels);$('mapclose').addEventListener('click',closePanels);$('bigmap').addEventListener('click',closePanels);$('logclose').addEventListener('click',()=>{if(!$('logbox').classList.contains('hide'))toggleLog()});$('tipskip').addEventListener('click',()=>{tut=3;tutNight=true;remember('tut');remember('night');closePanels()});
 const remember=k=>{try{localStorage.setItem('deadacres_seen_'+k,'1')}catch(e){}},seen=k=>{try{return localStorage.getItem('deadacres_seen_'+k)==='1'}catch(e){return false}};const WELCOME=`<p>You've made camp on the edge of a dead town: a torn tent, a campfire and not much else. Food is scarce and the nights are long. Everything you build will have to come from what you can find.</p><p>Your first job is to build a <b>workbench</b>:</p><ul><li>Walk up to a tree and <b>hold Space</b> to chop it. A gold arrow points to the nearest one.</li><li>Collect <b>8 wood</b>. You already carry 3 scrap.</li><li>Press <b>B</b> to open build mode, pick the <b>Workbench</b>, and click to place it near camp.</li></ul><p>Move with <b>WASD</b>, aim with the mouse. The clock in the top left shows how long until nightfall.</p><p>For now you can only explore the outskirts inside the golden haze: a few houses and one farm. More of the map opens on <b>day 3</b>, and all of it on <b>day 6</b>.</p><p><b>The way out:</b> find 3 radio parts in town (police station, hardware store, clinic), build a radio and hold out until the rescue chopper lands.</p>`;
 const WB_TEXT=`<p>Nice work. Your camp can grow now.</p><ul><li><b>Walls:</b> drag to draw a fence line. Leave a <b>gate</b> so you and your survivors can get through. Zombies can't.</li><li><b>Auto turrets</b> are unlocked. Put them on a wall or platform so they shoot over your fences. They use your ammo.</li><li><b>Craft</b> next to the workbench to turn scrap into ammo. Wrecked cars give scrap.</li><li><b>Loot:</b> gold diamonds mark houses you haven't searched. Rocks give stone.</li></ul><p>Be behind your walls before nightfall.</p>`;
 
@@ -1519,7 +1586,7 @@ function pickAt(wx,wz,attackOnly){let best=null,bd=1.7;
  for(const L of groundLoot)if(!L.taken&&Math.hypot(L.x-wx,L.z-wz)<1.3)return{t:'move',x:L.x,z:L.z,lab:'Pick up '+itemName(L.it[0])};
  for(const b of buildings){if(!b.search||b.searched)continue;const inside=wx>=b.cx*CELL&&wx<=(b.cx+b.w)*CELL&&wz>=b.cz*CELL&&wz<=(b.cz+b.d)*CELL;if(inside||Math.hypot(b.door.x-wx,b.door.z-wz)<2.4)return{t:'use',key:'b'+b.id,x:b.door.x,z:b.door.z+.4,arrive:1.6,lab:'Search '+BLABEL[b.type]}}
  const cx=cellOf(wx),cz=cellOf(wz);let nb=null,nd=1.6;for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){if(!inG(cx+dx,cz+dz))continue;const ni=nodeAt[idx(cx+dx,cz+dz)];if(ni<0)continue;const n=nodes[ni];if(n.amt<=0)continue;const d=Math.hypot(n.x-wx,n.z-wz);if(d<nd){nd=d;nb=ni}}
- if(nb!==null){const n=nodes[nb];return{t:'use',key:'r'+nb,x:n.x,z:n.z,arrive:2,lab:NODE_LAB[n.t]}}
+ if(nb!==null){const n=nodes[nb];return{t:'use',key:'r'+nb,x:n.x,z:n.z,arrive:2,lab:n.t==='yard'?'Scavenge '+YARD[n.k].n:NODE_LAB[n.t]}}
  const st=inG(cx,cz)?sAt[idx(cx,cz)]:null;if(st&&(st.t==='workbench'||st.t==='camp'||(st.t==='farm'&&st.grow>=1))){const m=st.mesh.position;return{t:'use',key:'s'+st.id,x:m.x,z:m.z,arrive:st.t==='camp'?3.2:2.4,lab:STRUCT_LAB[st.t]}}
  return{t:'move',x:wx,z:wz,lab:'Walk here'}}
 const NODE_LAB={tree:'Chop tree',rock:'Break rock',wreck:'Strip car for scrap',bush:'Pick berries',crop:'Harvest crops'},STRUCT_LAB={workbench:'Use workbench',camp:'Camp: survivors',farm:'Harvest farm plot'};
@@ -1531,7 +1598,7 @@ function pickScreen(attackOnly){const W=innerWidth,H=innerHeight,mx=mouse.x,my=m
  if(attackOnly)return best&&best();
  for(const n of npcs)if(!n.rec&&!n.dead&&dist(n,P)<60)tryP(n.x,1.2,n.z,36,()=>({t:'use',key:'n'+n.id,x:n.x,z:n.z,arrive:2.1,lab:`Recruit ${n.name} (3 food)`}));
  for(const b of buildings)if(b.search&&!b.searched&&Math.hypot(b.door.x-P.x,b.door.z-P.z)<70)tryP(b.door.x,2.3,b.door.z,40,()=>({t:'use',key:'b'+b.id,x:b.door.x,z:b.door.z+.4,arrive:1.6,lab:'Search '+BLABEL[b.type]}));
- for(let i=0;i<nodes.length;i++){const n=nodes[i];if(n.amt<=0||Math.abs(n.x-P.x)>50||Math.abs(n.z-P.z)>50)continue;const tree=n.t==='tree';tryP(n.x,tree?2.6*(n.s||1):.6,n.z,tree?50:34,()=>({t:'use',key:'r'+i,x:n.x,z:n.z,arrive:2,lab:NODE_LAB[n.t]}))}
+ for(let i=0;i<nodes.length;i++){const n=nodes[i];if(n.amt<=0||Math.abs(n.x-P.x)>50||Math.abs(n.z-P.z)>50)continue;const tree=n.t==='tree';tryP(n.x,tree?2.6*(n.s||1):.6,n.z,tree?50:34,()=>({t:'use',key:'r'+i,x:n.x,z:n.z,arrive:2,lab:n.t==='yard'?'Scavenge '+YARD[n.k].n:NODE_LAB[n.t]}))}
  for(const st of structs)if(st.t==='workbench'||st.t==='camp'||(st.t==='farm'&&st.grow>=1)){const m=st.mesh.position;tryP(m.x,1,m.z,st.t==='camp'?60:44,()=>({t:'use',key:'s'+st.id,x:m.x,z:m.z,arrive:st.t==='camp'?3.2:2.4,lab:STRUCT_LAB[st.t]}))}
  return best&&best()}
 function leftOrder(){const v=groundAt(mouse.ndc);if(!v)return;const o=pickScreen(false)||pickAt(v.x,v.z,false);order=o;if(o.t==='attack'){showMark(o.z.x,o.z.z,0xff4a3a)}else showMark(o.x,o.z,o.t==='use'?0xffd23f:0x8cff6a);player.stuck=0}
@@ -1563,7 +1630,7 @@ const TRIB_N=23,ARENA_DAY=300,HOUR=50;
 const DSTR=[0,1.6,1.55,1.0,1.4,1.0,.95,1.05,.9,.9,.85,.95,.8];// how the Capitol rates each district
 const DPERK={1:{hp:20,melee:'knife'},2:{hp:20,melee:'knife'},3:{band:1},4:{melee:'pitchfork'},7:{melee:'knife'},11:{food:3},12:{outfit:'hoodie',band:1}};
 const DPERK_TXT={1:'Career: +20 health, starts with a knife',2:'Career: +20 health, starts with a knife',3:'Tech: an extra bandage',4:'Career: starts with a fishing spear (pitchfork)',7:'Lumber: starts with a knife',11:'Farming: 3 extra food',12:'Mining: dark hoodie (harder to spot) and a bandage'};
-const MELEE_RANK={fists:8,knife:16,bat:26,pitchfork:30,machete:34,axe:44},GUN_RANK={pistol:107,shotgun:110,smg:150,rifle:90};
+const MELEE_RANK={fists:8,knife:16,pickaxe:22,bat:26,pitchfork:30,machete:34,axe:44},GUN_RANK={pistol:107,shotgun:110,smg:150,rifle:90};
 const RING=[[100,1],[70,.72],[120,.72],[70,.48],[120,.48],[70,.26],[90,.26],[60,.08]];// [seconds, radius as a share of the start]; holds and closes alternate
 const MAPS={outskirts:{n:'The Outskirts',d:'Houses, farms and woods around the old camp. Search houses for gear.',R0:124},clock:{n:'The Clock',d:'Twelve wedges around the horn. Every hour a new horror hits one wedge. Stay out of the red.',R0:104},tundra:{n:'The Tundra',d:'Snow, wolf packs and freezing nights. Stay near a fire after dark.',R0:118}};
 const HZ={fog:['Poison fog',0x7cff5a],rain:['Blood rain',0x8a0a12],lightning:['Lightning',0xfff27a],monkeys:['Mutt monkeys',0x8a5a2a],wave:['Tidal wave',0x3a8cff],jackers:['Tracker jackers',0xffc21a]};
@@ -1847,7 +1914,7 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
  camera.position.set(camTarget.x+Math.sin(camYaw)*Math.cos(camPitch)*camDist+sx,Math.sin(camPitch)*camDist,camTarget.z+Math.cos(camYaw)*Math.cos(camPitch)*camDist+sz);camera.lookAt(camTarget.x,1,camTarget.z);
  if(venomT>0){venomT-=dt;canvas.style.filter=venomT>0?`blur(${Math.min(1.5,venomT*.5).toFixed(1)}px) saturate(1.5) hue-rotate(25deg)`:''}
  if((uiOpen||!running||paused)&&$('hlab').style.display!=='none')$('hlab').style.display='none';
- mouse.tap=mouse.atap=false;renderer.render(scene,camera);drawInd(running&&!paused&&!uiOpen&&!gameOver?dt:0);if(uiOpen==='inv'&&player)renderPortrait()}
+ mouse.tap=mouse.atap=false;document.body.classList.toggle('uiopen',!!uiOpen);renderer.render(scene,camera);drawInd(running&&!paused&&!uiOpen&&!gameOver?dt:0);if(uiOpen==='inv'&&player)renderPortrait()}
 
 /* ================= BOOT ================= */
 function boot(hot){
