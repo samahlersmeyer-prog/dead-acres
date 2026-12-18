@@ -16,3 +16,6 @@ A cozy-looking 3D zombie survival and base-building game that runs in the browse
 - **Fixes:** clear HUD numbers, quick clicks register, the big map pauses, tutorial remembered after the first game.
 
 Add `?debug` to the URL for the `window.__dead` test hook.
+
+## Keeping up with Luke
+This fork pulls in Luke's own updates (soundtrack, camp log, camp upgrades, wall and turret upgrades, iron and pickaxe, screamers, armored zombies and the weekly Tank boss, the apocalyptic look and his fonts) on top of the changes above. Where the two clashed, Luke's design wins in the main game (his turret levels and wall strength, his lighting), and the fork's additions stay on top.
