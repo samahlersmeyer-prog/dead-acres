@@ -587,7 +587,13 @@ const logEl=$('log');
 function msg(t,col){const d=document.createElement('div');d.textContent=tt(t);if(col)d.style.color=col;logEl.appendChild(d);while(logEl.children.length>6)logEl.firstChild.remove();setTimeout(()=>{d.style.opacity=0;setTimeout(()=>d.remove(),700)},6500)}
 let bannerT=0;function banner(t){$('banner').textContent=t;$('banner').style.opacity=1;bannerT=4.5}
 function itemName(id){return ITEMS[id]?ITEMS[id].n:STACK[id]?STACK[id][0]:id}
-function giveLoot(list,src){const out=[];for(const[id,q,full]of list){if(STACK[id]){addRes(id,q);out.push(`${STACK[id][0]} ×${q}`)}else{const d=ITEMS[id];const it={id};if(d.k==='gun')it.mag=full?d.mag:Math.floor(R()*d.mag*.6);state.bag.push(it);out.push(d.n)}}if(out.length){msg(`${src}: ${out.join(', ')}`,'#ffe39a');sfx('pick')}return out}
+// put better gear straight on, so a picked-up weapon is usable right away; the old piece goes to the bag
+function autoEquip(it){const d=ITEMS[it.id],k=d.k,cur=state.eq[k];if(!SLOTS.some(s=>s[0]===k))return false;
+ const better=k==='melee'?(MELEE_RANK[it.id]||30)>(MELEE_RANK[cur?.id||'fists']||0):k==='gun'?!cur||(GUN_RANK[it.id]||0)>(GUN_RANK[cur.id]||0):k==='head'||k==='body'?!cur||(d.arm||0)>(ITEMS[cur.id].arm||0):!cur||cur.id==='plaid';
+ if(!better)return false;if(cur)state.bag.push(cur);state.eq[k]=it;
+ if(k==='gun'&&(it.mag>0||(res.p9||0)>0))player.mode='gun';else if(k==='melee'&&player.mode==='gun'&&!((state.eq.gun?.mag||0)>0||(res.p9||0)>0))player.mode='melee';
+ updateLook();if(k==='melee'&&player.mode==='gun')msg(`${d.n} is ready. Click Melee (or press Q) to use it.`,'#ffe39a');return true}
+function giveLoot(list,src){const out=[];for(const[id,q,full]of list){if(STACK[id]){addRes(id,q);out.push(`${STACK[id][0]} ×${q}`)}else{const d=ITEMS[id];const it={id};if(d.k==='gun')it.mag=full?d.mag:Math.floor(R()*d.mag*.6);if(autoEquip(it))out.push(d.n+' (equipped)');else{state.bag.push(it);out.push(d.n)}}}if(out.length){msg(`${src}: ${out.join(', ')}`,'#ffe39a');sfx('pick')}return out}
 
 /* ================= PARTICLES & TRACERS ================= */
 const parts=[],tracers=[];
@@ -1291,7 +1297,7 @@ applyCtrl();
 // Hunger Games style: you and 11 AI tributes start empty-handed around a pile of loot; the zone shrinks; last one standing wins.
 let arena=null,lastMode='game';
 const TRIB_N=11,ARENA_R0=72,ARENA_RMIN=9,ARENA_GRACE=25,ARENA_SHRINK=240;
-const MELEE_RANK={fists:20,knife:50,bat:47,pitchfork:50,axe:55,machete:71},GUN_RANK={pistol:107,shotgun:110,smg:150,rifle:90};
+const MELEE_RANK={fists:8,knife:16,bat:26,pitchfork:30,machete:34,axe:44},GUN_RANK={pistol:107,shotgun:110,smg:150,rifle:90};
 function startArena(){lastMode='arena';closePanels();order=null;buildMode=false;rmMode=false;touchAtk=false;mouse.down=mouse.tap=false;hitFrom.length=0;document.body.classList.remove('building');$('buildbar').classList.add('hide');
  clearDynamic();resetWorld();removeChopper();
  state={bag:[],eq:{melee:null,gun:null,head:null,body:null,outfit:{id:'plaid'},feet:null}};
