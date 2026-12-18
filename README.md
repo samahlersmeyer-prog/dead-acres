@@ -1,16 +1,16 @@
 # Dead Acres (Sam's fork)
 
-A cozy-looking 3D zombie survival and base-building game that runs in the browser. Forked from [StudiousLuke/dead-acres](https://github.com/StudiousLuke/dead-acres).
+A cozy-looking 3D zombie survival and base-building game that runs in the browser. Forked from [StudiousLuke/dead-acres](https://github.com/StudiousLuke/dead-acres); every change here is in its own commit so any of it can be offered back.
 
 **Play:** https://samahlersmeyer-prog.github.io/dead-acres/
 
-Scavenge the outskirts, farms and city for gear, build walls, towers and turrets, recruit survivors and give them jobs, and survive nights that get longer and more dangerous.
-
 ## What this fork adds
-- Plays on phones and tablets (landscape): joystick, auto-aiming Attack, Use/Swap/Reload/Eat/Heal buttons, tap to build, Remove toggle
-- Red edge arrows for zombies chasing you off-screen, and a flash on the side you get hit from
-- Darker nights with closer fog, a heartbeat when zombies are on you, and a "Horde left" counter
-- The Bloater (day 3+): explodes when it dies, hurting you, zombies and walls nearby
-- Clearer HUD numbers, quick clicks register, the big map pauses, the tutorial is remembered after the first game, and skipping it still points you to the workbench
+- **A way to win:** find 3 radio parts (police station, hardware store, clinic), build the radio, survive the final night and the rescue chopper lands. End screen score with a best score kept in the browser.
+- **Arena mode:** you vs 11 AI tributes. Everyone starts empty-handed at a pile of loot, the ring closes, sponsors drop gifts, last one standing wins.
+- **Click to move (optional, Settings or title screen):** left click walks or uses (chop, search, recruit, workbench), right click fights, arrow keys / middle drag turn the camera.
+- **Phones and tablets (landscape):** joystick, auto-aiming Attack, Use/Swap/Reload/Eat/Heal, tap to build with a Remove toggle, touch wording, pauses when upright or in the background.
+- **Readable threat:** red edge arrows for zombies after you, hit-direction flash, camp health bar, "Camp under attack" alert and arrow, sealed/open ring status, Horde-left counter.
+- **Balance:** turrets are quiet but use your ammo (suppressor halves it), brutes hit walls less hard, the base goal is a closed ring with a gate, Bloaters (day 3+) explode and set each other off, darker nights with a heartbeat.
+- **Fixes:** clear HUD numbers, quick clicks register, the big map pauses, tutorial remembered after the first game.
 
 Add `?debug` to the URL for the `window.__dead` test hook.
