@@ -65,6 +65,10 @@ button:disabled{opacity:.45;cursor:default}
 .arena #menubar{left:calc(12px + env(safe-area-inset-left));top:140px;transform:none;flex-direction:column;align-items:flex-start;max-width:none}.touch.arena #menubar{left:50%;top:8px;transform:translateX(-50%);flex-direction:row}
 .agrid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.agrid.am{grid-template-columns:repeat(4,1fr)}.agrid button{display:flex;flex-direction:column;align-items:center;padding:5px 4px;font-size:14px;line-height:1.15}.agrid small{font-size:12px;opacity:.75}.agrid button.sel{background:var(--gold);border-color:var(--wood2)}
 @media(max-width:700px){.agrid{grid-template-columns:repeat(4,1fr)}.agrid.am{grid-template-columns:repeat(2,1fr)}}
+#giftbtn{cursor:pointer;pointer-events:auto;background:#ffe39a;border-radius:4px;margin-left:4px}#giftbtn.can{background:var(--gold);animation:gpulse 1.2s ease-in-out infinite}@keyframes gpulse{50%{filter:brightness(1.12)}}
+#skyf{position:absolute;left:50%;top:84px;transform:translateX(-50%);font-size:22px;color:#fff8e6;text-shadow:0 2px 0 #3b2210,0 0 12px #000;opacity:0;transition:opacity .6s;white-space:nowrap}.touch #skyf{display:none}
+#g_list .slot b{font-size:16px}#g_list .slot.used{opacity:.5}
+#olog{max-height:150px;overflow:auto;font-size:13px;border-top:2px dashed var(--cream2);padding-top:6px;columns:2}#olog div{break-inside:avoid}
 #ind{position:absolute;inset:0;width:100%;height:100%}
 #vign{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 55%,rgba(170,20,10,.55));opacity:0;transition:opacity .25s}
 </style>
@@ -82,7 +86,8 @@ button:disabled{opacity:.45;cursor:default}
   <div id="tr">
     <div id="miniwrap" class="panel"><canvas id="mini" width="176" height="176"></canvas></div>
   </div>
-  <div id="asb" class="panel"><div><b id="sb_left">24</b><small>tributes left</small></div><div><b id="sb_kills">0</b><small>your eliminations</small></div><div><b id="sb_ring">0:00</b><small id="sb_ringl">ring holds</small></div><div><b id="sb_odds">-</b><small id="sb_oddsl">your odds</small></div></div>
+  <div id="asb" class="panel"><div><b id="sb_left">24</b><small>tributes left</small></div><div><b id="sb_kills">0</b><small>your eliminations</small></div><div><b id="sb_ring">0:00</b><small id="sb_ringl">ring holds</small></div><div><b id="sb_odds">-</b><small id="sb_oddsl">your odds</small></div><div id="giftbtn" title="Spend Hype on sponsor gifts (G)"><b id="sb_hype">0</b><small>hype · gifts (G)</small></div></div>
+  <div id="skyf"></div>
   <div id="afeedw" class="panel"><b>The fallen</b><div id="afeed"></div></div>
   <div id="bcast" class="panel hide"></div>
   <div id="threat" class="panel">
@@ -230,7 +235,8 @@ button:disabled{opacity:.45;cursor:default}
   <div class="btns"><button id="bres">Resume</button><button id="bsave">Save game</button><button class="bset">Settings</button><button id="bquit">Quit to title</button></div><p id="saveinfo" style="font-size:14px"></p>
   <p style="font-size:14px">Tips: Zombies are slow and sleepy in daylight but chase anyone who walks too close. At night they are faster, more of them come out, and loud noise near your camp fills the noise meter. If it fills up, a horde comes for you. Walls are cheap, so stack them in layers. A gate lets you and your survivors through but stops the dead.</p></div></div>
 <div id="asetup" class="panel modal hide" style="width:min(760px,96vw);z-index:25"><h2>The Dead Acres Games</h2><p style="margin:0 0 8px">24 tributes, 2 from each district. Pick yours and an arena. The odds come from the Capitol's betting books.</p><h3>Your district</h3><div id="as_d" class="agrid"></div><h3>Arena</h3><div id="as_m" class="agrid am"></div><p id="as_info" style="font-size:15px"></p><div class="btns" style="margin-bottom:0"><button id="as_go">Enter the arena</button><button id="as_back">Back</button></div></div>
-<div id="over" class="hide"><div class="panel card"><h1 id="overt" style="font-size:48px">You died</h1><p id="overs"></p><div class="btns"><button id="bagain">Try again</button><button id="bovtitle">Title screen</button></div></div></div>
+<div id="gifts" class="panel modal hide" style="width:min(560px,94vw)"><button class="close" data-close>Close</button><h2>Sponsor gifts</h2><p id="g_info" style="font-size:14px;margin:0 0 8px"></p><div id="g_list"></div></div>
+<div id="over" class="hide"><div class="panel card"><h1 id="overt" style="font-size:48px">You died</h1><p id="overs"></p><div id="olog" class="hide"></div><div class="btns"><button id="bagain">Try again</button><button id="bovtitle">Title screen</button></div></div></div>
 <div id="settings" class="panel modal hide" style="width:min(520px,94vw)"><button class="close" id="setclose">Close</button><h2>Settings</h2><div class="ctrlpick" style="margin:4px 0 8px"><span>Controls</span><button data-ctrl="wasd">Keyboard + mouse aim</button><button data-ctrl="click">Click to move</button></div><div class="sets">
 <label for="s_diff">Difficulty <b id="v_diff"></b><input type="range" id="s_diff" min="0" max="2" step="1"></label>
 <label for="s_dens">Number of zombies <b id="v_dens"></b><input type="range" id="s_dens" min="50" max="200" step="10"></label>
@@ -330,7 +336,7 @@ const RECIPES=[
  {n:'Ammo ×12',out:{p9:12},cost:{scrap:3},wb:1},
  {n:'Radio: call for rescue',out:{},cost:{part:3,scrap:6},wb:1,radio:1},
   ];
-const ZT={walker:{hp:60,spd:2.2,dspd:.7,dmg:10,r:.45,sc:1,skin:0x8fae74,wall:1},runner:{hp:40,spd:4.3,dspd:1,dmg:7,r:.4,sc:.92,skin:0xa7b98a,wall:.8},tribute:{hp:100,spd:5,dspd:3,dmg:8,r:.42,sc:1,skin:0xf2c9a0,wall:0},brute:{hp:260,spd:1.7,dspd:.5,dmg:24,r:.75,sc:1.5,skin:0x6d8560,wall:1.9},wolf:{hp:45,spd:6,dspd:2.4,dmg:9,r:.5,sc:1,skin:0x5a5a62,wall:.5,beast:1,aggro:26,cd:.8,mut:1},monkey:{hp:35,spd:6.4,dspd:2.6,dmg:7,r:.38,sc:.75,skin:0x6b4a2a,wall:.5,aggro:20,cd:.7,mut:1},jacker:{hp:22,spd:4.6,dspd:1.6,dmg:4,r:.6,sc:1,skin:0xffc21a,wall:0,swarm:1,aggro:15,cd:.45,venom:1,mut:1},bloater:{hp:90,spd:1.6,dspd:.45,dmg:12,r:.62,sc:1.2,skin:0xa9b85a,wall:1.4,boom:1}};
+const ZT={walker:{hp:60,spd:2.2,dspd:.7,dmg:10,r:.45,sc:1,skin:0x8fae74,wall:1},runner:{hp:40,spd:4.3,dspd:1,dmg:7,r:.4,sc:.92,skin:0xa7b98a,wall:.8},tribute:{hp:100,spd:5,dspd:3,dmg:8,r:.42,sc:1,skin:0xf2c9a0,wall:0},brute:{hp:260,spd:1.7,dspd:.5,dmg:24,r:.75,sc:1.5,skin:0x6d8560,wall:1.9},wolf:{hp:36,spd:5.6,dspd:2.4,dmg:7,r:.5,sc:1,skin:0x5a5a62,wall:.5,beast:1,aggro:18,cd:1,mut:1},monkey:{hp:25,spd:6.2,dspd:2.6,dmg:5,r:.38,sc:.75,skin:0x6b4a2a,wall:.5,aggro:20,cd:.7,mut:1},jacker:{hp:22,spd:4.6,dspd:1.6,dmg:4,r:.9,sc:1,skin:0xffc21a,wall:0,swarm:1,aggro:15,cd:.45,venom:1,mut:1},bloater:{hp:90,spd:1.6,dspd:.45,dmg:12,r:.62,sc:1.2,skin:0xa9b85a,wall:1.4,boom:1}};
 const NAMES=['Maya','Hank','Rosa','Eli','June','Otis','Priya','Walt','Nadia','Gus','Ivy','Theo','Bea','Cal','Lena','Moe','Ruth','Abe','Dot','Finn','Wren','Jace','Tess','Rory','Mila','Boone','Cora','Dex','Hazel','Kip','Opal','Reed'];
 const SKINS=[0xf2c9a0,0xe0a87a,0xb97a52,0x8a5634,0xf6d7b8],HAIRS=[0x3b2414,0x6b3e1f,0xd9a54a,0x1e1a18,0xa63e22,0x8a8a8a],SHIRTS=[0x4a8fd6,0xd6694a,0x6aa84f,0xe0b84a,0x8a5fb8,0x3fa39a,0xd65a8a],PANTS=[0x3a4a6a,0x5a4632,0x2e2e36,0x4a5a3a];
 
@@ -572,7 +578,7 @@ function noiseBuf(){if(noiseBuf.b)return noiseBuf.b;const b=AC.createBuffer(1,AC
 function sfx(t,vol=1){if(!AC)return;try{const now=AC.currentTime,g=AC.createGain();g.connect(master);
  const nz=(dur,f,q,v)=>{const s=AC.createBufferSource();s.buffer=noiseBuf();const fl=AC.createBiquadFilter();fl.type='lowpass';fl.frequency.value=f;fl.Q.value=q||1;s.connect(fl);fl.connect(g);g.gain.setValueAtTime(v*vol,now);g.gain.exponentialRampToValueAtTime(.001,now+dur);s.start(now);s.stop(now+dur)};
  const tone=(f1,f2,dur,v,type='square')=>{const o=AC.createOscillator();o.type=type;o.frequency.setValueAtTime(f1,now);o.frequency.exponentialRampToValueAtTime(f2,now+dur);o.connect(g);g.gain.setValueAtTime(v*vol,now);g.gain.exponentialRampToValueAtTime(.001,now+dur);o.start(now);o.stop(now+dur)};
- ({pistol:()=>nz(.18,2400,1,.9),smg:()=>nz(.09,2600,1,.6),shotgun:()=>nz(.4,1400,1,1.2),rifle:()=>nz(.35,3200,2,1.1),swing:()=>nz(.12,900,4,.35),hit:()=>tone(160,60,.12,.4,'triangle'),chop:()=>tone(220,90,.1,.35,'triangle'),pick:()=>tone(660,990,.12,.25),build:()=>tone(140,70,.15,.45,'square'),groan:()=>tone(120+Math.random()*40,70,.6,.18,'sawtooth'),alarm:()=>tone(330,220,1.2,.35,'sawtooth'),hurt:()=>tone(300,120,.2,.35,'sawtooth'),bow:()=>nz(.08,1800,3,.25),click:()=>tone(900,700,.05,.2),turret:()=>nz(.08,3000,1,.45),boom:()=>{nz(.9,700,1,1.6);tone(90,30,.7,.6,'sine')},beat:()=>tone(70,42,.14,.55,'sine')}[t]||(()=>{}))()}catch(e){}}
+ ({pistol:()=>nz(.18,2400,1,.9),smg:()=>nz(.09,2600,1,.6),shotgun:()=>nz(.4,1400,1,1.2),rifle:()=>nz(.35,3200,2,1.1),swing:()=>nz(.12,900,4,.35),hit:()=>tone(160,60,.12,.4,'triangle'),chop:()=>tone(220,90,.1,.35,'triangle'),pick:()=>tone(660,990,.12,.25),build:()=>tone(140,70,.15,.45,'square'),groan:()=>tone(120+Math.random()*40,70,.6,.18,'sawtooth'),alarm:()=>tone(330,220,1.2,.35,'sawtooth'),hurt:()=>tone(300,120,.2,.35,'sawtooth'),bow:()=>nz(.08,1800,3,.25),click:()=>tone(900,700,.05,.2),turret:()=>nz(.08,3000,1,.45),boom:()=>{nz(.9,700,1,1.6);tone(90,30,.7,.6,'sine')},beat:()=>tone(70,42,.14,.55,'sine'),yelp:()=>tone(900,380,.18,.3,'triangle')}[t]||(()=>{}))()}catch(e){}}
 
 /* ================= HELPERS ================= */
 const isNight=()=>dayT>=.58&&dayT<.95;
@@ -676,6 +682,8 @@ function ffNext(e,F=ff){const x=cellOf(e.x),z=cellOf(e.z),lx=x-ffo.x,lz=z-ffo.z;
  for(const[dx,dz]of N8){const nx=lx+dx,nz=lz+dz;if(nx<0||nz<0||nx>=FS||nz>=FS)continue;if(!diagOK(x,z,dx,dz))continue;const v=F[nz*FS+nx];if(v<best){best=v;bi=idx(x+dx,z+dz)}}return bi}
 function inFF(e){const lx=cellOf(e.x)-ffo.x,lz=cellOf(e.z)-ffo.z;return lx>=0&&lz>=0&&lx<FS&&lz<FS}
 function lineBlockedZ(ax,az,bx,bz){const d=Math.hypot(bx-ax,bz-az),n=Math.ceil(d/.8);for(let i=1;i<n;i++){const x=cellOf(lerp(ax,bx,i/n)),z=cellOf(lerp(az,bz,i/n));if(inG(x,z)&&zsAt(x,z))return true}return false}
+// same rule bullets use: trees, rocks, wrecks and walls stop a shot
+function lineBlockedShot(ax,az,bx,bz){const d=Math.hypot(bx-ax,bz-az),n=Math.ceil(d/.5);for(let i=1;i<n;i++){const x=cellOf(lerp(ax,bx,i/n)),z=cellOf(lerp(az,bz,i/n));if(!inG(x,z))return true;const c=idx(x,z);if(block[c]&&ground[c]!==GT.WATER&&!(nodeAt[c]>=0&&nodes[nodeAt[c]].t==='crop'))return true}return false}
 function lineBlockedStatic(ax,az,bx,bz){const d=Math.hypot(bx-ax,bz-az),n=Math.ceil(d/.7);for(let i=1;i<n;i++){const x=cellOf(lerp(ax,bx,i/n)),z=cellOf(lerp(az,bz,i/n));if(inG(x,z)&&block[idx(x,z)]&&nodeAt[idx(x,z)]<0)return true}return false}
 
 /* ================= ZOMBIES ================= */
@@ -684,10 +692,10 @@ function spawnZombie(x,z,type,horde){
  h.g.scale.setScalar(T.sc);if(!T.beast&&!T.swarm)h.armL.rotation.x=h.armR.rotation.x=-1.35;if(T.boom){h.body.scale.x*=1.55;h.body.scale.z*=1.9;h.body.material.color.setHex(0x8fa04a);h.head.scale.x*=1.15}scene.add(h.g);
  const zz={x,z,type,T,hp:T.hp*(1+(day-1)*.04)*DIFF[SET.diff].hp,h,state:horde?'horde':'wander',horde:!!horde,night:isNight(),r:T.r,wt:0,dir:R()*6.28,idle:0,atk:0,think:R()*.3,flash:0,dead:0,stuck:0,side:0,sideT:0,px:x,pz:z,tgt:null};
  zombies.push(zz);return zz}
-function removeZombie(z){scene.remove(z.h.g);z.h.g.traverse(o=>{if(o.isMesh)o.material.dispose()});z.gone=true}
-function damageZombie(z,d,kx,kz,src){if(z.dead||z.gone)return;z.hp-=d;z.flash=.12;z.x+=kx*.25;z.z+=kz*.25;burst(z.x,1.2,z.z,0x8a1a12,4,3.5);
+function removeZombie(z){scene.remove(z.h.g);z.h.g.traverse(o=>{if(o.isSprite){o.material.map?.dispose();o.material.dispose()}else if(o.isMesh&&!CACHED_MAT.has(o.material))o.material.dispose()});z.gone=true}
+function damageZombie(z,d,kx,kz,src){if(z.dead||z.gone)return;z.hp-=d;z.flash=Math.max(z.flash,.12);const kb=z.T.mut&&src==='p'?.5:.25;z.x+=kx*kb;z.z+=kz*kb;if(z.T.mut&&src==='p'&&!(z.wind>0))z.stun=.15;burst(z.x,1.2,z.z,0x8a1a12,4,3.5);if(src==='p'&&d>=1)dmgNum(z.x,z.z,Math.round(d),z.hp<=0);
  if(src==='p'&&z.state!=='chase'){z.state='chase';z.tgt=player}
- if(z.hp<=0){z.dead=1.4;kills++;sfx('hit');if(z.trib){tribDown(z,src);return}if(z.T.boom)explode(z);if(R()<.09){const it=pick([['p9',rint(2,6)],['scrap',rint(1,2)],['cloth',rint(1,2)],['food',1],['p9',rint(2,4)]]);dropLoot(z.x,z.z,it)}}}
+ if(z.hp<=0){z.dead=1.4;kills++;sfx('hit');if(src==='p'){hitStop=.06;if(z.T.mut){sfx('yelp');burst(z.x,1,z.z,0xffe08a,12,6,.16)}}if(z.trib){tribDown(z,src);return}if(z.T.mut&&arena){dropLoot(z.x,z.z,['food',1]);if(src==='p')arenaGain('mut')}if(z.T.boom)explode(z);if(R()<.09){const it=pick([['p9',rint(2,6)],['scrap',rint(1,2)],['cloth',rint(1,2)],['food',1],['p9',rint(2,4)]]);dropLoot(z.x,z.z,it)}}}
 // bloaters burst on death: hurts everything close, so kill them from range
 function explode(z){const x=z.x,zz=z.z,RAD=3.6,dm=DIFF[SET.diff].dmg;z.h.g.visible=false;z.dead=.05;
  burst(x,1.2,zz,0x9bc24a,26,9,.24);burst(x,1,zz,0x5a6a2a,14,6,.18);sfx('boom');shake=Math.max(shake,.55);muzzle.position.set(x,2,zz);muzzle.intensity=5;
@@ -726,7 +734,11 @@ function updateZombies(dt){
   let slow=1;const sc=sAt[idx(clamp(cellOf(z.x),0,G-1),clamp(cellOf(z.z),0,G-1))];if(sc&&sc.t==='spikes'){slow=.45;damageZombie(z,16*dt,0,0);damageStruct(sc,3*dt)}
   z.atk-=dt;
   if(attackS){if(z.atk<=0){z.atk=1.1;damageStruct(attackS,T.dmg*T.wall*DIFF[SET.diff].dmg);z.swing=.3;sfx('chop',.3)}spd=0;const s=attackS.mesh.position;z.face=Math.atan2(s.x-z.x,s.z-z.z)}
-  if(z.state==='chase'){const d2=dist(z,z.tgt);if(d2<z.r+.75){spd=0;if(z.atk<=0){z.atk=T.cd||1.05;z.swing=.3;hurt(z.tgt,T.dmg*DIFF[SET.diff].dmg,z)}}}
+  if(z.stun>0){z.stun-=dt;spd=0}
+  if(z.state==='chase'&&T.beast&&!z.biting){const d2=dist(z,z.tgt);if(d2<3.2){let n=0;for(const o of zombies)if(o!==z&&o.biting&&o.tgt===z.tgt&&!o.dead)n++;if(n>=2){z.ang=(z.ang??R()*6.28)+dt*.9;tx=z.tgt.x+Math.sin(z.ang)*4;tz=z.tgt.z+Math.cos(z.ang)*4;dx=tx-z.x;dz=tz-z.z;dl=Math.hypot(dx,dz)||1;dx/=dl;dz/=dl}}}
+  if(z.state==='chase'){const d2=dist(z,z.tgt);if(T.beast)z.biting=d2<z.r+1.8;if(d2<z.r+(T.beast?1.5:.75)){spd=0;
+   if(T.beast){if(z.wind>0){z.wind-=dt;if(z.wind<=0){z.atk=T.cd;z.swing=.3;z.x+=(z.tgt.x-z.x)*.3;z.z+=(z.tgt.z-z.z)*.3;hurt(z.tgt,T.dmg*DIFF[SET.diff].dmg,z)}}else if(z.atk<=0&&!(z.stun>0)){z.wind=.3;z.flash=.35;z.growl=1;if(dist(z,player)<20)sfx('groan',.35)}}
+   else if(z.atk<=0){z.atk=T.cd||1.05;z.swing=.3;hurt(z.tgt,T.dmg*DIFF[SET.diff].dmg,z)}}else if(T.beast)z.wind=0}
   if(spd>0&&dl>.01){if(z.sideT>0){z.sideT-=dt;const a=Math.atan2(dx,dz)+z.side*1.3;dx=Math.sin(a);dz=Math.cos(a)}
    z.x+=dx*spd*slow*dt;z.z+=dz*spd*slow*dt;z.face=Math.atan2(dx,dz)}
   collide(z,z.r,solidZ);
@@ -734,7 +746,7 @@ function updateZombies(dt){
   // anim
   const h=z.h;h.g.position.set(z.x,0,z.z);if(z.face!==undefined)h.g.rotation.y=lerpAng(h.g.rotation.y,z.face,dt*8);
   const mv=spd>0?1:0;h.phase+=dt*(2+spd*2.2)*mv;h.legL.rotation.x=Math.sin(h.phase)*.55*mv;h.legR.rotation.x=-Math.sin(h.phase)*.55*mv;
-  if(T.beast||T.swarm){if(T.beast){h.armL.rotation.x=-Math.sin(h.phase)*.7*mv;h.armR.rotation.x=Math.sin(h.phase)*.7*mv;h.legL.rotation.x*=1.3;h.legR.rotation.x*=1.3;h.body.position.y=.78+Math.abs(Math.sin(h.phase))*.06*mv}else{h.cloud.rotation.y+=dt*7;h.cloud.position.y=1.3+Math.sin(elapsed*6+z.x)*.2}z.flash=Math.max(0,z.flash-dt);continue}
+  if(T.beast||T.swarm){if(T.beast){h.armL.rotation.x=-Math.sin(h.phase)*.7*mv;h.armR.rotation.x=Math.sin(h.phase)*.7*mv;h.legL.rotation.x*=1.3;h.legR.rotation.x*=1.3;h.body.position.y=.78+Math.abs(Math.sin(h.phase))*.06*mv}else{h.cloud.rotation.y+=dt*7;h.cloud.position.y=1.3+Math.sin(elapsed*6+z.x)*.2}z.flash=Math.max(0,z.flash-dt);const fm=h.flashMat||h.body.material,em=z.flash>0?(z.wind>0?1:.9):0;fm.emissive.setRGB(em,z.wind>0?.05:em*.8,z.wind>0?.02:em*.6);continue}
   z.swing=Math.max(0,(z.swing||0)-dt);const sw=z.swing>0?Math.sin(z.swing/.3*Math.PI)*.9:0;h.armL.rotation.x=-1.35+Math.sin(h.phase*.5)*.12-sw;h.armR.rotation.x=-1.35-Math.sin(h.phase*.5)*.12-sw;
   h.body.rotation.z=Math.sin(h.phase*.5)*.06;
   z.flash=Math.max(0,z.flash-dt);const em=z.flash>0?.8:0;h.body.material.emissive.setRGB(em,em,em);h.head.material.emissive.setRGB(em,em*.6,em*.6);
@@ -746,7 +758,7 @@ function updateZombies(dt){
 function lerpAng(a,b,t){let d=((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;return a+d*Math.min(1,t)}
 function makeNoise(x,z,rad,pts){for(const zz of zombies){if(zz.dead||zz.state==='chase'||zz.state==='horde')continue;if(Math.hypot(zz.x-x,zz.z-z)<rad){zz.state='inv';zz.ix=x+(R()-.5)*4;zz.iz=z+(R()-.5)*4}}
  if(isNight()&&camp&&pts){const cp=campC();if(Math.hypot(x-cp.x,z-cp.z)<60){noisePts+=pts;if(noisePts>=100&&hordeCooldown<=0){noisePts=35;hordeCooldown=45;spawnHorde('noise')}}}}
-function hurt(t,d,src){if(t===player){if(gameOver)return;const arm=(ITEMS[state.eq.head?.id]?.arm||0)+(ITEMS[state.eq.body?.id]?.arm||0);const dmg=d*(1-arm);player.hp-=dmg;player.hitT=.3;if(src&&src.T&&src.T.venom)venomT=6;if(arena&&src)arena.lastSrc=src;if(src&&src.x!==undefined){hitFrom.push({x:src.x,z:src.z,t:.7});if(hitFrom.length>6)hitFrom.shift()}sfx('hurt');burst(player.x,1.2,player.z,0xa01a12,5,3);if(player.hp<=0)endGame(arena&&src?src.trib?`${src.name} from District ${src.d} got you.`:src.T&&src.T.mut?'The muts got you.':'The dead got you.':'You were overrun.')}
+function hurt(t,d,src){if(t===player){if(gameOver)return;const arm=(ITEMS[state.eq.head?.id]?.arm||0)+(ITEMS[state.eq.body?.id]?.arm||0);const dmg=d*(1-arm);player.hp-=dmg;player.hitT=.3;if(src&&src.T&&src.T.venom)venomT=3;if(clickMode()&&!order&&src&&src.T&&!src.dead&&!(K.KeyW||K.KeyA||K.KeyS||K.KeyD))order={t:'attack',z:src};if(arena&&src)arena.lastSrc=src;if(src&&src.x!==undefined){hitFrom.push({x:src.x,z:src.z,t:.7});if(hitFrom.length>6)hitFrom.shift()}sfx('hurt');burst(player.x,1.2,player.z,0xa01a12,5,3);if(player.hp<=0)endGame(arena&&src?src.trib?`${src.name} from District ${src.d} got you.`:src.T&&src.T.mut?'The muts got you.':'The dead got you.':'You were overrun.')}
  else if(t.trib)damageZombie(t,d*(1-(t.arm||0))*(src&&src.T&&src.T.mut?.5:1),0,0,src&&src.trib?'t':src&&src.T&&src.T.mut?'mut':'z');
  else{t.hp-=d*(1-gearSum(t.eq||{},'arm'));t.lastHit=elapsed;t.hitT=.2;burst(t.x,1.2,t.z,0xa01a12,4,3);if(t.hp<=0)npcDie(t)}}
 const DIRS=['north','north-east','east','south-east','south','south-west','west','north-west'];
@@ -791,25 +803,26 @@ function updatePlayer(dt){
  if(curWeapon()){h.armR.rotation.x=-1.5+(P.recoil||0);h.armL.rotation.x=-1.3;h.armL.rotation.z=.35;P.recoil=Math.max(0,(P.recoil||0)-dt*1.5)}
  else{h.armL.rotation.z=0;const sw=P.swing>0?P.swing/.25:0;h.armR.rotation.x=P.swing>0?lerp(-.4,-2.6,sw):-.25-Math.sin(h.phase)*.5*mv;h.armL.rotation.x=Math.sin(h.phase)*.5*mv}
  if(P.reload>0){P.reload-=dt;h.armR.rotation.x=-.8;if(P.reload<=0)finishReload()}
+ let touchSwing=touchAtk;if(touchAtk&&!curWeapon()&&autoTgt&&!autoTgt.dead){const reach=ITEMS[state.eq.melee?.id||'fists'].rng+autoTgt.r+.3,dd=dist(P,autoTgt);if(dd>reach){touchSwing=false;if(ml===0&&!frozen){const a=Math.atan2(autoTgt.x-P.x,autoTgt.z-P.z);P.x+=Math.sin(a)*6.5*dt;P.z+=Math.cos(a)*6.5*dt;collide(P,.42,solidP);spd=6.5}}}
  const ordAtk=order&&order.t==='attack'&&order.inRange,clickAtk=clickMode()&&(mouse.adown||mouse.atap||ordAtk);
  if(touchAtk||clickAtk)P.fired=false;
- if((mouse.down||mouse.tap||touchAtk||clickAtk)&&!buildMode&&!uiOpen&&running&&!frozen)attack();
+ if((mouse.down||mouse.tap||touchSwing||clickAtk)&&!buildMode&&!uiOpen&&running&&!frozen)attack();
  P.hunger-=dt*100/(cycleLen()*.9)*(SNOW?1.5:1);if(P.hunger<=0){P.hunger=0;P.hp-=.6*dt;if(P.hp<=0)endGame('You starved.')}
  if(P.hunger>50&&P.hp<100&&!SNOW)P.hp=Math.min(100,P.hp+.22*dt);
  // auto pickup
- for(const L of groundLoot){if(L.taken)continue;if(Math.hypot(L.x-P.x,L.z-P.z)<1.4){L.taken=true;scene.remove(L.m);giveLoot([L.it],'Picked up')}}
+ for(const L of groundLoot){if(L.taken)continue;if(Math.hypot(L.x-P.x,L.z-P.z)<1.4){if(arena&&!arena.cornG&&arena.phase==='fight'&&arena.t<60&&Math.hypot(L.x-arena.cx,L.z-arena.cz)<10){arena.cornG=1;arenaGain('corn');msg('Bold move at the Cornucopia. +15 Hype','#ffe39a')}L.taken=true;freeLoot(L);giveLoot([L.it],'Picked up')}}
 }
 function attack(){const P=player;if(P.cd>0||P.reload>0)return;const w=curWeapon();
  if(w){const d=ITEMS[w.id];if(!d.auto&&P.fired)return;P.fired=true;if(w.mag<=0){sfx('click');P.cd=.3;startReload();return}
   w.mag--;P.cd=d.cd;P.recoil=.25;sfx(w.id==='smg'?'smg':w.id,w.sup?.18:1);muzzle.intensity=3;muzzle.position.set(P.x+Math.sin(P.face)*1.2,1.4,P.z+Math.cos(P.face)*1.2);
-  const ox=P.x+Math.sin(P.face)*.9,oz=P.z+Math.cos(P.face)*.9;for(let i=0;i<d.pel;i++){const a=P.face+(R()-.5)*2*d.spread*(P.sprint?1.8:1);hitscan(ox,oz,Math.sin(a),Math.cos(a),d.rng,d.dmg,d.pierce||0,0xfff2a0,'p')}
+  const ox=P.x+Math.sin(P.face)*.4,oz=P.z+Math.cos(P.face)*.4;for(let i=0;i<d.pel;i++){const a=P.face+(R()-.5)*2*d.spread*(P.sprint?1.8:1);hitscan(ox,oz,Math.sin(a),Math.cos(a),d.rng,d.dmg,d.pierce||0,0xfff2a0,'p')}
   shake=Math.max(shake,w.id==='shotgun'||w.id==='rifle'?.35:.12);if(!w.sup)makeNoise(P.x,P.z,d.noise,d.np)}
  else{const id=state.eq.melee?.id||'fists',d=ITEMS[id];P.cd=d.cd;P.swing=.25;sfx('swing');let hit=0;
-  for(const z of zombies){if(z.dead||z.gone)continue;const dx=z.x-P.x,dz=z.z-P.z,dd=Math.hypot(dx,dz);if(dd>d.rng+z.r)continue;let da=Math.abs(lerpAng(P.face,Math.atan2(dx,dz),1)-P.face);if(da>d.arc/2+.2&&dd>.9)continue;damageZombie(z,d.dmg,dx/dd,dz/dd,'p');hit++}
+  for(const z of zombies){if(z.dead||z.gone)continue;const dx=z.x-P.x,dz=z.z-P.z,dd=Math.hypot(dx,dz);if(dd>d.rng+z.r)continue;let da=Math.abs(lerpAng(P.face,Math.atan2(dx,dz),1)-P.face);if(da>d.arc/2+.2&&dd>.9)continue;damageZombie(z,d.dmg*(z.T.mut?1.25:1),dx/dd,dz/dd,'p');hit++}
   if(hit){sfx('hit');shake=Math.max(shake,.07)}makeNoise(P.x,P.z,5,0)}}
 function hitscan(ox,oz,dx,dz,range,dmg,pierce,col,src){
  let maxT=range;for(let t=.5;t<range;t+=.5){const x=cellOf(ox+dx*t),z=cellOf(oz+dz*t);if(!inG(x,z)){maxT=t;break}const c=idx(x,z);if(block[c]&&ground[c]!==GT.WATER&&!(nodeAt[c]>=0&&nodes[nodeAt[c]].t==='crop')){maxT=t;break}}
- const hits=[];for(const z of zombies){if(z.dead||z.gone)continue;const vx=z.x-ox,vz=z.z-oz,t=vx*dx+vz*dz;if(t<0||t>maxT)continue;if(Math.abs(vx*dz-vz*dx)<z.r+.15)hits.push([t,z])}
+ const hits=[];for(const z of zombies){if(z.dead||z.gone)continue;const vx=z.x-ox,vz=z.z-oz,t=vx*dx+vz*dz;if(t<-(z.r+.2)||t>maxT)continue;if(Math.abs(vx*dz-vz*dx)<z.r+.15)hits.push([Math.max(0,t),z])}
  hits.sort((a,b)=>a[0]-b[0]);let end=maxT;let n=0;for(const[t,z]of hits){damageZombie(z,dmg,dx,dz,src);end=t;if(++n>pierce)break}
  if(!hits.length&&maxT<range)burst(ox+dx*maxT,1.2,oz+dz*maxT,0xd8c8a0,3,2,.08);
  tracer(ox,oz,ox+dx*end,oz+dz*end,col)}
@@ -980,6 +993,7 @@ function lootMesh(id){const root=new THREE.Group(),g=new THREE.Group();root.add(
  else P(.45,.35,.4,cat[0],0,0,0);
  const ring=new THREE.Mesh(ringG,new THREE.MeshBasicMaterial({color:cat[0],transparent:true,opacity:.75,side:THREE.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=.05;root.add(ring);
  root.userData={item:g};return root}
+function freeLoot(L){scene.remove(L.m);if(L.lab){for(const sp of L.lab){sp.material.map?.dispose();sp.material.dispose()}L.lab=null}}
 function lootLabel(L){const[id,q]=L.it;const t=itemName(id)+(q>1?' ×'+q:'');const c='#'+(LCAT[ITEMS[id]?.k]||LCAT[id]||[0x777777])[0].toString(16).padStart(6,'0');const sp=textSprite(t,'rgba(40,22,8,.82)','#fbecc6',320,56,30);sp.scale.set(4,.7,1);sp.position.y=1.65;const bar=textSprite('',c,c,320,8,8);bar.scale.set(4,.1,1);bar.position.y=1.26;L.m.add(sp,bar);L.lab=[sp,bar]}
 
 /* ================= TIME & LIGHT ================= */
@@ -1029,8 +1043,8 @@ function renderBuildBar(){const bb=$('buildbar');const order=touchMode&&!structs
 $('buildbar').addEventListener('click',e=>{const rm=e.target.closest('[data-rm]');if(rm){rmMode=!rmMode;renderBuildBar();return}const p=e.target.closest('[data-bp]');if(p){bpMode=!bpMode;renderBuildBar();canvas.focus();return}const b=e.target.closest('[data-b]');if(b){buildSel=b.dataset.b;renderBuildBar();canvas.focus()}});
 
 /* ================= PANELS ================= */
-function openPanel(p){closePanels();uiOpen=p;$(p).classList.remove('hide');if(p==='inv')renderInv();if(p==='surv')renderSurv();if(p==='craft')renderCraft();mouse.down=false}
-function closePanels(){for(const p of['inv','surv','craft','tip','bigmap'])$(p).classList.add('hide');uiOpen=null;canvas.focus()}
+function openPanel(p){closePanels();uiOpen=p;$(p).classList.remove('hide');if(p==='inv')renderInv();if(p==='surv')renderSurv();if(p==='craft')renderCraft();if(p==='gifts')renderGifts();mouse.down=false}
+function closePanels(){for(const p of['inv','surv','craft','tip','bigmap','gifts'])$(p).classList.add('hide');uiOpen=null;canvas.focus()}
 function toggleMap(){if(uiOpen==='bigmap'){closePanels();return}closePanels();uiOpen='bigmap';$('bigmap').classList.remove('hide');drawMap($('bigmap'),true);mouse.down=false;for(const k in K)K[k]=false}
 $('bigmap').addEventListener('click',closePanels);
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closePanels));
@@ -1073,7 +1087,7 @@ let hudT=0;const GOALS=[[()=>structs.some(s=>s.t==='workbench'),'Build a workben
 function updateHUD(){const P=player;sealT-=.15;if(sealT<=0){sealT=1;sealed=campSealed()}
  if(arena){const A=arena,ring=ringAt(A.t);$('sb_left').textContent=tribsLeft()+(player.hp>0?1:0);$('sb_kills').textContent=A.elim;const fm=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
   $('sb_ring').textContent=A.phase==='count'?Math.ceil(A.count)+'s':ring.last?'final':fm(ring.left);$('sb_ringl').textContent=A.phase==='count'?'until the gong':ring.last?'ring is closed':ring.closing?'ring closing':'ring holds';$('sb_ring').classList.toggle('closing',ring.closing||ring.last);
-  $('sb_odds').textContent=fmtOdds(liveOdds());$('sb_oddsl').textContent=`District ${A.dist} odds`}
+  $('sb_odds').textContent=fmtOdds(liveOdds());$('sb_oddsl').textContent=`District ${A.dist} odds`;$('sb_hype').textContent=A.hype;$('giftbtn').lastChild.textContent=document.body.classList.contains('touch')?'hype · tap for gifts':'hype · gifts (G)';$('giftbtn').classList.toggle('can',A.hype>=40);$('sb_kills').nextElementSibling.textContent=`eliminations · ${A.mutK} muts`}
  $('dayt').textContent=arena?'The Arena':`Day ${day}`;const hrs=(6+dayT*24)%24,hh=Math.floor(hrs),mm=Math.floor((hrs-hh)*60/10)*10;$('time').textContent=`${isNight()?'Night':'Day'} · ${hh}:${String(mm).padStart(2,'0')}`;
  $('hpb').style.width=clamp(P.hp,0,100)+'%';$('hpt').textContent=`Health ${Math.ceil(P.hp)}`;$('hgb').style.width=P.hunger+'%';$('stb').style.width=clamp(P.stam/(100*(1+perk('stam')))*100,0,100)+'%';
  const arm=(ITEMS[state.eq.head?.id]?.arm||0)+(ITEMS[state.eq.body?.id]?.arm||0);$('armt').textContent=`Armor ${Math.round(arm*100)}% · Kills ${kills} · Survivors ${recruited().length}/${capacity()}`;
@@ -1105,10 +1119,10 @@ function readSave(){try{return localStorage.getItem(SAVE_KEY)}catch(e){return nu
 function clearSave(){try{localStorage.removeItem(SAVE_KEY)}catch(e){}lastSave=null}
 
 /* ================= GAME LIFECYCLE ================= */
-function clearDynamic(){for(const b of blueprints.slice())removeBlueprint(b);for(const z of zombies)if(!z.gone)removeZombie(z);zombies=[];for(const n of npcs)scene.remove(n.h.g);npcs=[];for(const s of structs.slice())removeStruct(s);structs=[];for(const L of groundLoot)scene.remove(L.m);groundLoot=[];if(player)scene.remove(player.h.g);for(const c in sAt)sAt[c]=null}
+function clearDynamic(){for(const b of blueprints.slice())removeBlueprint(b);for(const z of zombies)if(!z.gone)removeZombie(z);zombies=[];for(const n of npcs)scene.remove(n.h.g);npcs=[];for(const s of structs.slice())removeStruct(s);structs=[];for(const L of groundLoot)freeLoot(L);groundLoot=[];if(player)scene.remove(player.h.g);for(const c in sAt)sAt[c]=null}
 function resetWorld(){for(const n of nodes){n.amt=n.amt0;if((n.t==='tree'||n.t==='rock'||n.t==='wreck'||n.t==='bush'))block[n.c]=1;nodeVisual(n)}for(const b of buildings){b.searched=false;markerVisual(b)}
  lootDefs.forEach((d,i)=>{const m=lootMesh(d.it[0]);m.position.set(d.x,0,d.z);scene.add(m);groundLoot.push({x:d.x,z:d.z,it:d.it,m,i})})}
-function newGame(data){lastMode='game';clearArena();arena=null;logEl.innerHTML='';closePanels();order=null;buildMode=false;rmMode=false;touchAtk=false;mouse.down=mouse.tap=false;hitFrom.length=0;document.body.classList.remove('building');$('buildbar').classList.add('hide');clearDynamic();resetWorld();state={bag:[],eq:{melee:{id:'knife'},gun:{id:'pistol',mag:12},head:null,body:null,outfit:{id:'plaid'},feet:null}};
+function newGame(data){lastMode='game';clearArena();arena=null;logEl.innerHTML='';$('olog').classList.add('hide');closePanels();order=null;buildMode=false;rmMode=false;touchAtk=false;mouse.down=mouse.tap=false;hitFrom.length=0;document.body.classList.remove('building');$('buildbar').classList.add('hide');clearDynamic();resetWorld();state={bag:[],eq:{melee:{id:'knife'},gun:{id:'pistol',mag:12},head:null,body:null,outfit:{id:'plaid'},feet:null}};
  res={wood:2,stone:0,scrap:3,cloth:2,food:4,p9:12,bandage:1,medkit:0,part:0};partFrom=[];radioBuilt=false;rescueDay=-1;finalWave=-1;removeChopper();tut=0;tutNight=false;tutChop=false;day=1;dayT=.08;kills=0;noisePts=0;hordeTonight=false;hordeAt=-1;searchedCount=0;elapsed=0;bloatWarned=false;bruteWarned=false;campAlarmAt=-99;sealed=false;sealT=0;
  addStruct('camp',START.x,START.z);player=newPlayer();
  if(data){tut=data.tut??3;tutNight=data.tutNight??true;day=data.day;dayT=data.t;kills=data.kills;searchedCount=data.searchedCount||0;partFrom=data.pf||[];radioBuilt=!!data.rb;rescueDay=data.rd??-1;res=data.res;res.p9=(res.p9||0)+(res.shell||0)+(res.rifle||0);delete res.shell;delete res.rifle;state.bag=data.bag;state.eq=data.eq;Object.assign(player,{x:data.p.x,z:data.p.z,hp:data.p.hp,hunger:data.p.hunger,mode:data.p.mode});
@@ -1116,7 +1130,7 @@ function newGame(data){lastMode='game';clearArena();arena=null;logEl.innerHTML='
   for(const[t,cx,cz,hp,gr,mt,sp]of data.st){if(t==='camp'){camp.hp=hp;continue}const base=mt?sAt[idx(cx,cz)]:null;if(mt&&!base)continue;const s=addStruct(t,cx,cz,hp,base);s.grow=gr;if(sp)supTurret(s)}
   for(const n of data.npcs){const m=newNPC(n.x,n.z,n.rec,n);if(n.rec)m.seen=true}
   for(const[i,a]of data.nd){nodes[i].amt=a;if(a<=0&&(nodes[i].t==='tree'||nodes[i].t==='rock'))block[nodes[i].c]=0;nodeVisual(nodes[i])}
-  for(const id of data.bs){buildings[id].searched=true;markerVisual(buildings[id])}for(const i of data.gl){const L=groundLoot.find(l=>l.i===i);if(L){L.taken=true;scene.remove(L.m)}}
+  for(const id of data.bs){buildings[id].searched=true;markerVisual(buildings[id])}for(const i of data.gl){const L=groundLoot.find(l=>l.i===i);if(L){L.taken=true;freeLoot(L)}}
  }else{for(let k=0;k<3;k++)spawnSurvivor(14,130)}
  zoneShown=day>=ZONE_DAYS[1]?2:day>=ZONE_DAYS[0]?1:0;updateLook();computeFF();for(let k=0;k<8;k++)popManage();running=true;gameOver=false;paused=false;
  ['start','over','pause'].forEach(i=>$(i).classList.add('hide'));$('hud').classList.remove('hide');$('menubar').classList.remove('hide');$('touch').classList.remove('hide');canvas.focus();updateHUD();
@@ -1135,6 +1149,7 @@ addEventListener('keydown',e=>{if(e.code==='Tab'||e.code==='Space')e.preventDefa
  if(paused)return;
  if(e.code==='Tab'||e.code==='KeyI'){uiOpen==='inv'?closePanels():openPanel('inv');return}
  if(arena&&(e.code==='KeyN'||e.code==='KeyB'))return;
+ if(arena&&e.code==='KeyG'){uiOpen==='gifts'?closePanels():openPanel('gifts');return}
  if(e.code==='KeyN'){uiOpen==='surv'?closePanels():openPanel('surv');return}
  if(e.code==='KeyC'){uiOpen==='craft'?closePanels():openPanel('craft');return}
  if(e.code==='KeyM'){toggleMap();return}
@@ -1221,7 +1236,8 @@ function renderPortrait(){if(!r2){try{r2=new THREE.WebGLRenderer({canvas:$('pvie
 
 /* ================= THREAT INDICATORS ================= */
 // red arrows at the screen edge for zombies after you that you can't see, plus a flash on the side you were hit from
-const hitFrom=[];let beatT=0;const indCv=$('ind'),indX=indCv.getContext('2d'),PV=new THREE.Vector3();
+const hitFrom=[],dmgNums=[];let beatT=0,hitStop=0;
+function dmgNum(x,z,v,kill){dmgNums.push({x,z,v,t:.8,kill});if(dmgNums.length>12)dmgNums.shift()}const indCv=$('ind'),indX=indCv.getContext('2d'),PV=new THREE.Vector3();
 function toScreen(x,z,W,H){PV.set(x,1,z).project(camera);const behind=PV.z>1;let sx=PV.x,sy=-PV.y;if(behind){sx=-sx;sy=-sy}return{x:(sx+1)/2*W,y:(sy+1)/2*H,on:!behind&&Math.abs(PV.x)<.96&&Math.abs(PV.y)<.94}}
 function edgePoint(cx,cy,tx,ty,W,H,pad){const dx=tx-cx,dy=ty-cy,k=Math.min((W/2-pad)/Math.abs(dx||1e-6),(H/2-pad)/Math.abs(dy||1e-6));return{x:cx+dx*k,y:cy+dy*k,a:Math.atan2(dy,dx)}}
 function drawInd(dt){const W=innerWidth,H=innerHeight;if(indCv.width!==W||indCv.height!==H){indCv.width=W;indCv.height=H}indX.clearRect(0,0,W,H);if(!running||!player)return;
@@ -1231,6 +1247,7 @@ function drawInd(dt){const W=innerWidth,H=innerHeight;if(indCv.width!==W||indCv.
   indX.save();indX.translate(e.x,e.y);indX.rotate(e.a);indX.globalAlpha=al;indX.fillStyle=z.T.boom?'#c6e05a':'#e0402a';indX.strokeStyle='rgba(0,0,0,.55)';indX.lineWidth=2;
   indX.beginPath();indX.moveTo(sz,0);indX.lineTo(-sz*.7,-sz*.75);indX.lineTo(-sz*.35,0);indX.lineTo(-sz*.7,sz*.75);indX.closePath();indX.fill();indX.stroke();indX.restore()}
  if(camp&&elapsed-(camp.hitAt??-99)<4){const cp=campC(),sp=toScreen(cp.x,cp.z,W,H);if(!sp.on){const e=edgePoint(ps.x,ps.y,sp.x,sp.y,W,H,40);indX.save();indX.translate(e.x,e.y);indX.rotate(e.a);indX.fillStyle='#ffd23f';indX.strokeStyle='#3b2210';indX.lineWidth=3;indX.beginPath();indX.moveTo(24,0);indX.lineTo(-16,-17);indX.lineTo(-8,0);indX.lineTo(-16,17);indX.closePath();indX.fill();indX.stroke();indX.restore()}}
+ indX.save();indX.textAlign='center';for(let i=dmgNums.length-1;i>=0;i--){const n=dmgNums[i];n.t-=dt||.016;if(n.t<=0){dmgNums.splice(i,1);continue}PV.set(n.x,1.8+(.8-n.t)*1.6,n.z).project(camera);if(PV.z>1)continue;const sx=(PV.x+1)/2*W,sy=(1-PV.y)/2*H;indX.globalAlpha=Math.min(1,n.t*2.5);indX.font=`${n.kill?30:22}px "Jersey 10","Pixelify Sans",sans-serif`;indX.lineWidth=4;indX.strokeStyle='#3b2210';indX.strokeText(n.v,sx,sy);indX.fillStyle=n.kill?'#ffd23f':'#fff8e6';indX.fillText(n.v,sx,sy)}indX.restore();
  for(let i=hitFrom.length-1;i>=0;i--){const h=hitFrom[i];h.t-=dt;if(h.t<=0){hitFrom.splice(i,1);continue}const sp=toScreen(h.x,h.z,W,H),a=Math.atan2(sp.y-ps.y,sp.x-ps.x),r=Math.min(W,H)*.32;
   indX.save();indX.globalAlpha=h.t/.7;indX.strokeStyle='#ff3a22';indX.lineWidth=14;indX.lineCap='round';indX.shadowColor='#ff2a10';indX.shadowBlur=8;indX.beginPath();indX.arc(ps.x,ps.y,r,a-.42,a+.42);indX.stroke();indX.restore()}
  // heartbeat when something is on you after dark
@@ -1252,10 +1269,10 @@ document.querySelectorAll('#tbtns button').forEach(b=>{const k=b.dataset.k;
   if(k==='atk')touchAtk=true;else if(k==='use'){K.Space=true;if(running&&!paused&&!uiOpen&&focus&&!focus.hold){focus.act();focus=null}}else tkey(k)});
  const up=()=>{b.classList.remove('on');if(k==='atk')touchAtk=false;if(k==='use')K.Space=false};b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up)});
 // touch aims for you: nearest zombie in reach, else the way you're walking
-let lastMove=0;
+let lastMove=0,autoTgt=null;
 function autoAim(){const P=player,w=curWeapon(),reach=w?Math.min(ITEMS[w.id].rng,20):4.5;let best=null,bd=1e9;
  for(const z of zombies){if(z.dead||z.gone||!z.h.g.visible||(!w&&z.T.boom))continue;const d=dist(z,P)-(z.state==='chase'&&z.tgt===P?2:0);if(d<reach&&d<bd&&!lineBlockedStatic(P.x,P.z,z.x,z.z)){bd=d;best=z}}
- if(best){aim.set(best.x,1,best.z)}else{if(Math.hypot(joy.x,joy.y)>.15)lastMove=Math.atan2(joy.y*Math.sin(camYaw)+joy.x*Math.cos(camYaw),joy.y*Math.cos(camYaw)-joy.x*Math.sin(camYaw));aim.set(P.x+Math.sin(lastMove)*5,1,P.z+Math.cos(lastMove)*5)}}
+ autoTgt=best;if(best){aim.set(best.x,1,best.z)}else{if(Math.hypot(joy.x,joy.y)>.15)lastMove=Math.atan2(joy.y*Math.sin(camYaw)+joy.x*Math.cos(camYaw),joy.y*Math.cos(camYaw)-joy.x*Math.sin(camYaw));aim.set(P.x+Math.sin(lastMove)*5,1,P.z+Math.cos(lastMove)*5)}}
 
 /* ================= CLICK TO MOVE ================= */
 // Age of Empires style: left click walks/uses, right click fights. Optional (Settings), mouse only.
@@ -1277,7 +1294,7 @@ const NODE_LAB={tree:'Chop tree',rock:'Break rock',wreck:'Strip car for scrap',b
 const PJ=new THREE.Vector3();
 function pickScreen(attackOnly){const W=innerWidth,H=innerHeight,mx=mouse.x,my=mouse.y,P=player;let best=null,bs=1;
  const tryP=(x,y,z,rad,mk)=>{PJ.set(x,y,z).project(camera);if(PJ.z>1)return;const d=Math.hypot((PJ.x+1)/2*W-mx,(1-PJ.y)/2*H-my)/rad;if(d<bs){bs=d;best=mk}};
- for(const z of zombies)if(!z.dead&&!z.gone&&z.h.g.visible&&dist(z,P)<60)tryP(z.x,1.1*z.T.sc,z.z,38,()=>({t:'attack',z,lab:'Attack '+(z.trib?z.name:z.type)}));
+ for(const z of zombies)if(!z.dead&&!z.gone&&z.h.g.visible&&dist(z,P)<60)tryP(z.x,z.T.beast?.7:z.T.swarm?1.4:1.1*z.T.sc,z.z,z.T.mut?55:38,()=>({t:'attack',z,lab:'Attack '+(z.trib?z.name:z.type)}));
  if(attackOnly)return best&&best();
  for(const n of npcs)if(!n.rec&&!n.dead&&dist(n,P)<60)tryP(n.x,1.2,n.z,36,()=>({t:'use',key:'n'+n.id,x:n.x,z:n.z,arrive:2.1,lab:`Recruit ${n.name} (3 food)`}));
  for(const b of buildings)if(b.search&&!b.searched&&Math.hypot(b.door.x-P.x,b.door.z-P.z)<70)tryP(b.door.x,2.3,b.door.z,40,()=>({t:'use',key:'b'+b.id,x:b.door.x,z:b.door.z+.4,arrive:1.6,lab:'Search '+BLABEL[b.type]}));
@@ -1285,11 +1302,12 @@ function pickScreen(attackOnly){const W=innerWidth,H=innerHeight,mx=mouse.x,my=m
  for(const st of structs)if(st.t==='workbench'||st.t==='camp'||(st.t==='farm'&&st.grow>=1)){const m=st.mesh.position;tryP(m.x,1,m.z,st.t==='camp'?60:44,()=>({t:'use',key:'s'+st.id,x:m.x,z:m.z,arrive:st.t==='camp'?3.2:2.4,lab:STRUCT_LAB[st.t]}))}
  return best&&best()}
 function leftOrder(){const v=groundAt(mouse.ndc);if(!v)return;const o=pickScreen(false)||pickAt(v.x,v.z,false);order=o;if(o.t==='attack'){showMark(o.z.x,o.z.z,0xff4a3a)}else showMark(o.x,o.z,o.t==='use'?0xffd23f:0x8cff6a);player.stuck=0}
-function rightOrder(){const v=groundAt(mouse.ndc);if(!v)return;const o=pickScreen(true)||pickAt(v.x,v.z,true);if(o){order=o;showMark(o.z.x,o.z.z,0xff4a3a)}else order=null}
+function nearestFoe(x,z,rad){let b=null,bd=rad;for(const e of zombies){if(e.dead||e.gone||!e.h.g.visible)continue;const d=Math.hypot(e.x-x,e.z-z);if(d<bd){bd=d;b=e}}return b}
+function rightOrder(){const v=groundAt(mouse.ndc);if(!v)return;let o=pickScreen(true)||pickAt(v.x,v.z,true);if(!o){const f=nearestFoe(v.x,v.z,4);if(f)o={t:'attack',z:f}}if(o){order=o;showMark(o.z.x,o.z.z,0xff4a3a)}else order=null}
 function followOrder(dt){const P=player,o=order;let tx,tz;
- if(o.t==='attack'){const z=o.z;if(!z||z.dead||z.gone){order=null;return 0}tx=z.x;tz=z.z;const w=curWeapon(),d=dist(P,z);
+ if(o.t==='attack'){let z=o.z;if(!z||z.dead||z.gone){const nx=nearestFoe(P.x,P.z,8);if(nx){o.z=z=nx}else{order=null;return 0}}tx=z.x;tz=z.z;const w=curWeapon(),d=dist(P,z);
   const r=w?Math.min(ITEMS[w.id].rng*.85,16):ITEMS[state.eq.melee?.id||'fists'].rng+z.r-.15;
-  if(d<=r&&(!w||!lineBlockedStatic(P.x,P.z,z.x,z.z))){o.inRange=true;return 0}o.inRange=false}
+  if(d<=r&&(!w||!lineBlockedShot(P.x,P.z,z.x,z.z))){o.inRange=true;return 0}o.inRange=false}
  else{tx=o.x;tz=o.z;if(Math.hypot(tx-P.x,tz-P.z)<=(o.t==='use'?o.arrive:.45)){if(o.t==='move')order=null;else o.arrived=true;return 0}}
  let spd=6.5*(1+perk('speed'));if((K.ShiftLeft||K.ShiftRight)&&P.stam>1){spd*=1.55;P.stam-=24*dt;P.sprint=true}
  navigate(P,tx,tz,spd,dt);if((P.stuck||0)>1.5&&o.t!=='attack'){order=null;msg("Can't get there from here.")}return spd}
@@ -1332,7 +1350,9 @@ $('barena').onclick=()=>{initAudio();openSetup()};
 // ---- arena look: snow for the tundra, restored afterwards ----
 function setSnow(on){if(SNOW===on||!groundMesh)return;SNOW=on;const C=groundMesh.geometry.attributes.color;if(!groundCol0)groundCol0=C.array.slice();
  for(let i=0;i<C.array.length;i+=3){const r=groundCol0[i],g=groundCol0[i+1],b=groundCol0[i+2];if(on){const k=.78;C.array[i]=lerp(r,.93,k);C.array[i+1]=lerp(g,.95,k);C.array[i+2]=lerp(b,1,k)}else{C.array[i]=r;C.array[i+1]=g;C.array[i+2]=b}}C.needsUpdate=true;for(const n of nodes)nodeVisual(n)}
-function clearArena(){document.body.classList.remove('fallen');if(arena)for(const o of arena.objs)scene.remove(o);setSnow(false);venomT=0;canvas.style.filter='';$('bcast').classList.add('hide');document.body.classList.remove('arena')}
+const SHARED_GEO=new Set([boxG,cylG,coneG,sphG,domeG,prismG,ringG]);let CACHED_MAT={has:m=>Object.values(matCache).includes(m)};
+function disposeTree(root){root.traverse(o=>{if(o.geometry&&!SHARED_GEO.has(o.geometry))o.geometry.dispose();const ms=o.material?[].concat(o.material):[];for(const m of ms){if(CACHED_MAT.has(m))continue;m.map?.dispose();m.dispose()}})}
+function clearArena(){document.body.classList.remove('fallen');if(arena)for(const o of arena.objs){scene.remove(o);disposeTree(o)}setSnow(false);venomT=0;canvas.style.filter='';$('bcast').classList.add('hide');document.body.classList.remove('arena')}
 const aObj=o=>{scene.add(o);arena.objs.push(o);return o};
 
 function startArena(){clearArena();lastMode='arena';logEl.innerHTML='';closePanels();order=null;buildMode=false;rmMode=false;touchAtk=false;mouse.down=mouse.tap=false;hitFrom.length=0;document.body.classList.remove('building');$('buildbar').classList.add('hide');
@@ -1343,7 +1363,7 @@ function startArena(){clearArena();lastMode='arena';logEl.innerHTML='';closePane
  tut=3;tutNight=true;day=1;dayT=.12;kills=0;noisePts=0;hordeTonight=false;hordeAt=-1;searchedCount=0;elapsed=0;bloatWarned=bruteWarned=true;
  camp={cx:START.x,cz:START.z,cells:[],hp:1,max:1,t:'camp'};// stand-in: the arena center, not a real camp
  const cp=campC(),R0=MAPS[mapK].R0;
- arena={map:mapK,R0,r:R0,t:0,phase:'count',count:10,elim:0,dropT:75,cx:cp.x,cz:cp.z,beams:[],objs:[],outT:0,dist:setupD,fallen:[],dayFallen:[],lastDeath:0,fogs:[],evI:0,finalMuts:false,hour:-1,hz:null,hzQ:[],strikeT:0,waveR:0,fires:[],coldT:0,ringSaid:-1,lastSrc:null};
+ arena={map:mapK,R0,r:R0,t:0,phase:'count',count:10,elim:0,dropT:160,hype:0,mutK:0,giftUsed:{},chutes:[],evWatch:[],cornG:0,feast:0,cx:cp.x,cz:cp.z,beams:[],objs:[],outT:0,dist:setupD,fallen:[],dayFallen:[],lastDeath:0,fogs:[],evI:0,finalMuts:false,hour:-1,hz:null,hzQ:[],strikeT:0,waveR:0,fires:[],coldT:0,ringSaid:-1,lastSrc:null};
  player=newPlayer();player.mode='melee';const pk=DPERK[setupD]||{};player.hp=100+(pk.hp||0);if(pk.melee)state.eq.melee={id:pk.melee};if(pk.outfit)state.eq.outfit={id:pk.outfit};res.bandage+=pk.band||0;res.food+=pk.food||0;
  const ds=[];for(let d=1;d<=12;d++)ds.push(d,d);ds.splice(ds.indexOf(setupD),1);for(let i=ds.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[ds[i],ds[j]]=[ds[j],ds[i]]}
  const N=TRIB_N+1,RP=26,slot=Math.floor(R()*N);
@@ -1357,7 +1377,7 @@ function spawnTrib(x,z,d){const look={skin:pick(SKINS),shirt:pick(SHIRTS),pants:
  const used=new Set(zombies.filter(t=>t.trib).map(t=>t.name)),name=NAMES.find(n=>!used.has(n)&&R()<.3)||NAMES.find(n=>!used.has(n))||('Tribute '+d);
  const lab=textSprite(`${name} · ${d}`,'rgba(40,22,8,.8)','#fbecc6',320,56,30);lab.scale.set(3.2,.56,1);lab.position.y=2.75;h.g.add(lab);
  const career=d===1||d===2||d===4,pk=DPERK[d]||{};
- const t={x,z,type:'tribute',T:ZT.tribute,hp:100+(pk.hp||0),max:100+(pk.hp||0),h,state:'wait',r:.42,dead:0,flash:0,trib:true,name,d,career,look,eqv:{melee:pk.melee?{id:pk.melee}:null,gun:null,head:null,body:null,outfit:pk.outfit?{id:pk.outfit}:null,feet:null},ammo:0,arm:0,band:pk.band||0,cd:R()*.5,think:R()*.3,
+ noShadowTouch(h.g);const t={x,z,type:'tribute',T:ZT.tribute,hp:100+(pk.hp||0),max:100+(pk.hp||0),h,state:'wait',r:.42,dead:0,flash:0,trib:true,name,d,career,look,eqv:{melee:pk.melee?{id:pk.melee}:null,gun:null,head:null,body:null,outfit:pk.outfit?{id:pk.outfit}:null,feet:null},ammo:0,arm:0,band:pk.band||0,cd:R()*.5,think:R()*.3,
   brave:career?.8+R()*.2:.25+R()*.55,plan:R()<(career?.9:.06)?'pile':'scatter',hitAt:-99,hideT:0,goal:null,face:0,px:x,pz:z,stuck:0,side:0,sideT:0,wt:0,id:++uid,lastHp:0};
  t.lastHp=t.hp;dressHuman(h,t.eqv,'melee',look);zombies.push(t);return t}
 function cornucopia(cp){const g=new THREE.Group();const horn=new THREE.Mesh(new THREE.ConeGeometry(2.4,6,10,1,true),new THREE.MeshLambertMaterial({color:0xd8a93a,side:THREE.DoubleSide}));horn.rotation.z=Math.PI/2;horn.position.y=2;g.add(horn);g.position.set(cp.x,0,cp.z);g.rotation.y=R()*6.28;aObj(g);
@@ -1369,8 +1389,8 @@ function cornucopia(cp){const g=new THREE.Group();const horn=new THREE.Mesh(new 
 // ---- tributes ----
 function tribDown(t,src){t.state='down';const A=arena;const BY={p:'you',t:'another tribute',z:'the dead',mut:'the muts',zone:'the ring',fog:'poison fog',cold:'the cold',rain:'blood rain',lightning:'lightning',wave:'the wave'};const by=BY[src]||'the dead';if(src==='p')A.elim++;
  for(const it of[t.eqv.gun,t.eqv.melee,t.eqv.head,t.eqv.body])if(it)dropLoot(t.x+(R()-.5)*2,t.z+(R()-.5)*2,[it.id,0]);if(t.ammo>0)dropLoot(t.x+(R()-.5)*2,t.z+(R()-.5)*2,['p9',Math.min(12,t.ammo)]);
- const f={name:t.name,d:t.d,by,shirt:t.look.shirt,at:Math.round(A.t)};A.fallen.push(f);A.dayFallen.push(f);A.lastDeath=A.t;
- sfx('boom',.35);const left=tribsLeft();msg(`Cannon. ${t.name}, District ${t.d}, fell to ${by}.`,src==='p'?'#ffe39a':'#ffd0a0');
+ const f={name:t.name,d:t.d,by,shirt:t.look.shirt,at:Math.round(A.t)};if(src==='p')arenaGain('trib');const sk=$('skyf');sk.textContent=`${t.name} · District ${t.d}`;sk.style.opacity=1;clearTimeout(sk._t);sk._t=setTimeout(()=>sk.style.opacity=0,3500);A.fallen.push(f);A.dayFallen.push(f);A.lastDeath=A.t;
+ sfx('boom',.75);const left=tribsLeft();msg(`Cannon. ${t.name}, District ${t.d}, fell to ${by}.`,src==='p'?'#ffe39a':'#ffd0a0');
  document.body.classList.add('fallen');const li=document.createElement('div');li.innerHTML=`<i style="background:#${t.look.shirt.toString(16).padStart(6,'0')}"></i>${t.name} <small>D${t.d} · ${by}</small>`;$('afeed').prepend(li);while($('afeed').children.length>8)$('afeed').lastChild.remove();
  if(left<=3&&left>0)banner(`Final ${left+1}!`);if(left===0&&player.hp>0)setTimeout(()=>endArena(true),1200)}
 const tribsLeft=()=>zombies.filter(t=>t.trib&&!t.dead&&!t.gone).length;
@@ -1385,7 +1405,7 @@ function tribHouse(t){let best=null,bd=70;for(const b of buildings){if(!b.search
 function tribGet(t,[id,q]){const it=ITEMS[id];
  if(it){if(!tribWants(t,id))return;if(it.k==='melee'||it.k==='gun'){t.eqv[it.k]=it.k==='gun'?{id,mag:Math.ceil(it.mag*.5)}:{id}}else if(it.k==='head'||it.k==='body'){t.eqv[it.k]={id};t.arm=(ITEMS[t.eqv.head?.id]?.arm||0)+(ITEMS[t.eqv.body?.id]?.arm||0)}dressHuman(t.h,t.eqv,tribArmed(t)?'gun':'melee',t.look)}
  else if(id==='p9')t.ammo+=q;else if(id==='food')t.hp=Math.min(t.max,t.hp+12*(q||1));else if(id==='bandage'||id==='medkit')t.band+=q||1}
-function tribTake(t,L){L.taken=true;scene.remove(L.m);const[id,q]=L.it,it=ITEMS[id];if(it&&(it.k==='melee'||it.k==='gun')&&t.eqv[it.k]&&tribWants(t,id))dropLoot(t.x+.8,t.z+.8,[t.eqv[it.k].id,0]);tribGet(t,[id,q])}
+function tribTake(t,L){L.taken=true;freeLoot(L);const[id,q]=L.it,it=ITEMS[id];if(it&&(it.k==='melee'||it.k==='gun')&&t.eqv[it.k]&&tribWants(t,id))dropLoot(t.x+.8,t.z+.8,[t.eqv[it.k].id,0]);tribGet(t,[id,q])}
 function tribAttack(t,e){const P=player,g=t.eqv.gun,d=dist(t,e),mul=(t.career?1.15:1)*DIFF[SET.diff].dmg;t.face=Math.atan2(e.x-t.x,e.z-t.z);
  if(g&&(g.mag>0||t.ammo>0)){const it=ITEMS[g.id];if(g.mag<=0){const k=Math.min(it.mag,t.ammo);g.mag=k;t.ammo-=k;t.cd=it.rl*1.4;return}
   if(d>Math.min(it.rng,20)||t.cd>0)return false;g.mag--;t.cd=it.cd*2.2;sfx(g.id==='smg'?'smg':g.id,.4);
@@ -1412,6 +1432,7 @@ function updateTrib(t,dt){const h=t.h,A=arena;let tx=t.x,tz=t.z,spd=0;t.cd-=dt;
    else if(e){t.mode='fight';t.enemy=e}
    else if(t.mode==='avoid'&&t.goal&&Math.hypot(t.goal.x-t.x,t.goal.z-t.z)>2){}
    else if(t.mode==='hide'&&t.hideT>A.t){t.goal=null}
+   else if(t.feastT>A.t){t.mode='feast';t.goal={x:A.cx+(R()-.5)*4,z:A.cz+(R()-.5)*4}}
    else if(t.plan==='scatter'&&A.t<35){t.mode='scatter';if(!t.goal||t.mode0!=='scatter'){const a=Math.atan2(t.x-A.cx,t.z-A.cz)+(R()-.5)*.8,d=Math.min(A.r-10,40+R()*50);t.goal={x:A.cx+Math.sin(a)*d,z:A.cz+Math.cos(a)*d}}}
    else{const L=tribLoot(t);if(L&&(t.plan==='pile'||Math.hypot(L.x-A.cx,L.z-A.cz)>12||A.t>90)){t.mode='loot';t.goal={x:L.x,z:L.z}}
     else{const b=A.map==='outskirts'||A.map==='tundra'?tribHouse(t):null;if(b){t.mode='search';t.goal={x:b.door.x,z:b.door.z+.6};if(Math.hypot(b.door.x-t.x,b.door.z+.6-t.z)<2){b.searched=true;markerVisual(b);for(const e2 of rollLoot(b.type,2))tribGet(t,e2)}}
@@ -1435,20 +1456,21 @@ function makeWolf(col){const g=new THREE.Group(),P=(w,h,d,c,x,y,z,p=g)=>part(w,h
  const leg=(x,z)=>{const p=pv(x,.62,z);P(.15,.6,.15,col,0,-.3,0,p);return p};
  return{g,body,head,eyes,legL:leg(-.18,-.45),legR:leg(.18,-.45),armL:leg(-.18,.45),armR:leg(.18,.45),hold:new THREE.Group(),hat:new THREE.Group(),phase:R()*6}}
 function makeSwarm(){const g=new THREE.Group(),cloud=new THREE.Group();cloud.position.y=1.4;g.add(cloud);const m=new THREE.MeshLambertMaterial({color:0xffc21a,emissive:new THREE.Color(0x553300)});
- for(let i=0;i<16;i++){const b=new THREE.Mesh(boxG,m);b.scale.setScalar(.13);b.position.set((R()-.5)*1.4,(R()-.5)*.9,(R()-.5)*1.4);cloud.add(b)}
+ for(let i=0;i<24;i++){const b=new THREE.Mesh(boxG,m);b.scale.setScalar(.22);b.position.set((R()-.5)*1.8,(R()-.5)*1.1,(R()-.5)*1.8);cloud.add(b)}m.emissive.setHex(0x8a5a00);
  const dummy=new THREE.Mesh(boxG,new THREE.MeshLambertMaterial());dummy.visible=false;g.add(dummy);const o=()=>new THREE.Group();
- return{g,cloud,body:dummy,head:dummy,eyes:[],legL:o(),legR:o(),armL:o(),armR:o(),hold:o(),hat:o(),phase:0}}
-function spawnMut(type,x,z){const zz=spawnZombie(x,z,type,false);zz.state='wander';return zz}
+ return{flashMat:m,g,cloud,body:dummy,head:dummy,eyes:[],legL:o(),legR:o(),armL:o(),armR:o(),hold:o(),hat:o(),phase:0}}
+function noShadowTouch(g){if(document.body.classList.contains('touch'))g.traverse(o=>{if(o.isMesh)o.castShadow=false})}
+function spawnMut(type,x,z){const zz=spawnZombie(x,z,type,false);zz.state='wander';noShadowTouch(zz.h.g);return zz}
 function nearPoint(tx,tz,dmin,dmax){const A=arena;for(let k=0;k<40;k++){const a=R()*6.28,d=dmin+R()*(dmax-dmin),x=tx+Math.sin(a)*d,z=tz+Math.cos(a)*d;if(Math.hypot(x-A.cx,z-A.cz)>A.r-3)continue;const c=idx(cellOf(x),cellOf(z));if(!inG(cellOf(x),cellOf(z))||block[c])continue;return{x,z}}return{x:A.cx+(R()-.5)*10,z:A.cz+(R()-.5)*10}}
 function dirWord(x,z){const ang=Math.atan2(x-player.x,-(z-player.z));return DIRS[((Math.round(ang/(Math.PI/4))%8)+8)%8]}
 function mutTarget(){const alive=zombies.filter(t=>t.trib&&!t.dead&&!t.gone);return R()<.45||!alive.length?player:pick(alive)}
 function gmEvent(kind,tgt){const A=arena;tgt=tgt||mutTarget();
- if(kind==='wolves'){const n=A.map==='tundra'?5:4,p=nearPoint(tgt.x,tgt.z,26,36);for(let i=0;i<n;i++)spawnMut('wolf',p.x+(R()-.5)*3,p.z+(R()-.5)*3);banner('Wolf muts released!');msg(`The Gamemakers sent a wolf pack in to the ${dirWord(p.x,p.z)}. They're fast: fight with your back to something, or run.`,'#ff9a8a')}
+ if(kind==='wolves'){const n=A.map==='tundra'||SET.diff===2?4:3,p=nearPoint(tgt.x,tgt.z,34,42);for(let i=0;i<n;i++)spawnMut('wolf',p.x+(R()-.5)*3,p.z+(R()-.5)*3);banner('Wolf muts released!');msg(`The Gamemakers sent a wolf pack in to the ${dirWord(p.x,p.z)}. They're fast: fight with your back to something, or run.`,'#ff9a8a')}
  else if(kind==='jackers'){for(let i=0;i<2;i++){const p=nearPoint(tgt.x,tgt.z,14,22);spawnMut('jacker',p.x,p.z)}banner('Tracker jackers!');msg('A swarm of tracker jackers is out. Their stings blur your vision. Swat them or outrun them.','#ffe08a')}
  else if(kind==='fog'){const a=R()*6.28,sx=A.cx+Math.sin(a)*A.r,sz=A.cz+Math.cos(a)*A.r,dx=(tgt.x-sx),dz=(tgt.z-sz),dl=Math.hypot(dx,dz)||1;const g=new THREE.Group();
   for(let i=0;i<7;i++){const s=new THREE.Mesh(sphG,new THREE.MeshBasicMaterial({color:0x7cff5a,transparent:true,opacity:.22,depthWrite:false}));s.scale.setScalar(5+R()*4);s.position.set((R()-.5)*10,2+R()*2,(R()-.5)*10);g.add(s)}g.position.set(sx,0,sz);aObj(g);
   A.fogs.push({x:sx,z:sz,dx:dx/dl,dz:dz/dl,r:11,t:A.r*2/3.4,g});banner('Poison fog!');msg(`Poison fog is rolling in from the ${dirWord(sx,sz)}. Get out of its way.`,'#9fff8a')}
- sfx('alarm',.6)}
+ sfx('alarm',.6);A.evWatch.push(A.t+30)}
 const GM_SCHED=[[130,'wolves'],[270,'fog'],[400,'jackers'],[520,'wolves'],[640,'fog'],[760,'jackers']];
 
 // ---- the Clock ----
@@ -1507,8 +1529,28 @@ function updateArena(dt){const A=arena;
   for(const t of zombies)if(t.trib&&!t.dead&&!t.gone&&Math.hypot(t.x-f.x,t.z-f.z)<f.r)damageZombie(t,7*dt,0,0,'fog');
   if(f.t<=0){scene.remove(f.g);A.fogs.splice(i,1)}}
  if(A.map==='clock')clockTick(dt);if(A.map==='tundra')tundraTick(dt);
- A.dropT-=dt;if(A.dropT<=0){A.dropT=70+R()*25;sponsorDrop()}
+ A.dropT-=dt;if(A.dropT<=0){A.dropT=150+R()*30;sponsorDrop()}
+ for(let i=A.evWatch.length-1;i>=0;i--)if(A.t>=A.evWatch[i]){A.evWatch.splice(i,1);if(player.hp>0){arenaGain('event');msg('You survived the Gamemakers. The sponsors noticed. +10 Hype','#ffe39a')}}
+ for(let i=A.chutes.length-1;i>=0;i--){const c=A.chutes[i];c.t-=dt;c.g.position.y=Math.max(0,c.t/6*28);c.g.rotation.y+=dt;if(c.t<=0){scene.remove(c.g);A.chutes.splice(i,1);c.items.forEach((it,k)=>dropLoot(c.x+k*.9,c.z,it));sfx('pick');msg('Your sponsor gift landed.','#9ff0e8')}}
+ if(A.feast===0&&A.t>=420){A.feast=1;banner('The Feast');msg('In 30 seconds the Cornucopia fills with backpacks. One is for District '+A.dist+'.','#ffd0a0');sfx('alarm',.6)}
+ if(A.feast===1&&A.t>=450){A.feast=2;startFeast()}
  for(let i=A.beams.length-1;i>=0;i--){const b=A.beams[i];b.t-=dt;b.m.material.opacity=Math.min(.55,b.t/4);if(b.t<=0||b.L.taken){scene.remove(b.m);A.beams.splice(i,1)}}}
+// ---- hype and sponsor gifts ----
+const HYPE={mut:10,trib:25,event:10,corn:15},HYPE_MAX=200,MELEE_UP=['knife','bat','pitchfork','machete','axe'];
+function arenaGain(k){const A=arena;if(!A||A.phase!=='fight')return;let v=HYPE[k]||0;if((k==='mut'||k==='trib')&&player.hp<30)v+=15;if(k==='mut')A.mutK++;A.hype=Math.min(HYPE_MAX,A.hype+v);$('sb_hype').textContent=A.hype}
+function nextMelee(){const cur=MELEE_UP.indexOf(state.eq.melee?.id);return MELEE_UP[Math.min(MELEE_UP.length-1,cur+1)]}
+const GIFTS=[{n:'Bandages ×2',d:'Heal 25 each (H)',c:40,it:()=>[['bandage',2]]},{n:'Bread ×3',d:'Keeps hunger away (F)',c:40,it:()=>[['food',3]]},{n:'Better melee weapon',d:()=>ITEMS[nextMelee()].n,c:60,it:()=>[[nextMelee(),0]],ok:()=>state.eq.melee?.id!=='axe'},{n:'Medkit',d:'Heal 70 (H)',c:90,it:()=>[['medkit',1]]},{n:'Pistol + 12 ammo',d:'Once per match',c:140,once:1,it:()=>[['pistol',0,true],['p9',12]]}];
+function renderGifts(){const A=arena;if(!A){closePanels();return}$('g_info').innerHTML=`Hype <b>${A.hype}</b>/${HYPE_MAX}. Earn it by killing muts (+10) and tributes (+25), surviving the Gamemakers (+10) and grabbing from the Cornucopia early (+15). Bonus +15 for a kill when you're under 30 health. Gifts land by parachute a few seconds later.`;
+ $('g_list').innerHTML=GIFTS.map((g,i)=>{const used=g.once&&A.giftUsed[i],ok=(!g.ok||g.ok())&&!used&&A.hype>=g.c;return`<div class="slot ${used?'used':''}"><span class="nm"><b>${g.n}</b><small>${typeof g.d==='function'?g.d():g.d}</small></span><button data-g="${i}" ${ok?'':'disabled'}>${used?'Sent':g.c+' hype'}</button></div>`}).join('')}
+$('g_list').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b||!arena)return;const g=GIFTS[+b.dataset.g],A=arena;if(A.hype<g.c)return;A.hype-=g.c;if(g.once)A.giftUsed[+b.dataset.g]=1;closePanels();
+ const p=nearPoint(player.x,player.z,8,15),grp=new THREE.Group();part(1,.8,1,0xb08a5a,0,.4,0,grp,true);part(.3,.3,.3,0xd23a2a,0,.85,0,grp,true);const ch=new THREE.Mesh(domeG,new THREE.MeshLambertMaterial({color:0xf2f2ee,side:THREE.DoubleSide}));ch.scale.set(1.6,1.1,1.6);ch.position.y=3;grp.add(ch);grp.position.set(p.x,28,p.z);aObj(grp);
+ A.chutes.push({g:grp,x:p.x,z:p.z,t:6,items:g.it()});banner('Gift on the way!');msg(`${g.n} is parachuting in to the ${dirWord(p.x,p.z)}.`,'#9ff0e8');sfx('pick')});
+$('giftbtn').addEventListener('click',()=>{if(!running||!arena||paused)return;uiOpen==='gifts'?closePanels():openPanel('gifts')});
+function startFeast(){const A=arena;banner('The Feast is open!');sfx('alarm',.7);
+ const mine=[['medkit',1],state.eq.melee?.id==='axe'?['shotgun',0,true]:[nextMelee(),0]];const a0=R()*6.28;
+ [mine,[['medkit',1],['p9',12]],[['machete',0],['food',3]],[['vest',0],['bandage',2]]].forEach((items,i)=>{const a=a0+i*Math.PI/2,x=A.cx+Math.sin(a)*3.2,z=A.cz+Math.cos(a)*3.2;items.forEach((it,k)=>dropLoot(x+k*.8,z,it));
+  if(i===0){const m=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,30,8,1,true),new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,opacity:.6,depthWrite:false}));m.position.set(x,15,z);aObj(m);A.beams.push({m,L:groundLoot[groundLoot.length-1],t:60});msg(`District ${A.dist}'s backpack is marked with a gold light, ${dirWord(x,z)} of you.`,'#ffe39a')}});
+ const rush=zombies.filter(t=>t.trib&&!t.dead&&!t.gone&&Math.hypot(t.x-A.cx,t.z-A.cz)<60).sort((a,b)=>Math.hypot(a.x-A.cx,a.z-A.cz)-Math.hypot(b.x-A.cx,b.z-A.cz)).slice(0,5);rush.forEach(t=>t.feastT=A.t+40)}
 function nightfall(){const A=arena,f=A.dayFallen;A.dayFallen=[];const box=$('bcast');
  box.innerHTML=`<b>The fallen</b>${f.length?f.map(x=>`<div><i style="background:#${x.shirt.toString(16).padStart(6,'0')}"></i>${x.name}<small>District ${x.d}</small></div>`).join(''):'<div>No one fell today.</div>'}`;box.classList.remove('hide');setTimeout(()=>box.classList.add('hide'),8000);
  [392,392,523,494,440,392].forEach((n,i)=>setTimeout(()=>{if(!AC)return;try{const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=n;g.gain.setValueAtTime(.12,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.45);o.connect(g);g.connect(master);o.start();o.stop(AC.currentTime+.5)}catch(e){}},i*380))}
@@ -1524,11 +1566,12 @@ function endArena(won,why){if(!arena||arena.phase==='over')return;const A=arena;
  const verdict=place<exp?'You beat the odds!':place===exp?'Right where the Capitol expected.':'The odds were kinder than the arena.';
  $('overt').textContent=won?'Victor!':'Eliminated';
  $('overs').textContent=`${won?`You won the Dead Acres Games for District ${A.dist}`:`${why||'You were knocked out.'} You placed #${place} of 24`} with ${A.elim} elimination${A.elim===1?'':'s'} in ${Math.floor(A.t/60)} min ${Math.floor(A.t%60)} sec. District ${A.dist} went in at ${odds} (expected about #${exp}). ${verdict}${best&&best<place?` Your best: #${best}.`:place<(best||99)?' New personal best!':''}`;
+ const fmT=t=>`${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`;$('olog').innerHTML=`<b>Cannons</b>`+A.fallen.map((f,i)=>`<div>${i+1}. ${f.name}, D${f.d} · ${f.by} · ${fmT(f.at)}</div>`).join('');$('olog').classList.toggle('hide',!A.fallen.length);
  if(won)banner('Victor!');setTimeout(()=>$('over').classList.remove('hide'),won?2500:900);$('hud').classList.add('hide');$('menubar').classList.add('hide');$('touch').classList.add('hide');touchAtk=false;order=null}
 
 /* ================= LOOP ================= */
 let last=performance.now(),shake=0,popT=0,orbit=0;
-function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/1000);last=now;
+function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/1000);last=now;if(hitStop>0){hitStop-=dt;dt*=.15}
  const upright=touchMode&&innerHeight>innerWidth;
  if(running&&!paused&&!uiOpen&&!gameOver&&!upright){elapsed+=dt;if(arena)updateArena(dt);else advanceTime(dt);
   ray.setFromCamera(mouse.ndc,camera);ray.ray.intersectPlane(plane,aim);plane.constant=0;ray.ray.intersectPlane(plane,aim0);plane.constant=-1;if(touchMode&&!buildMode)autoAim();else if(clickMode()&&!buildMode)clickAim();
@@ -1551,7 +1594,7 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
  if(running||camp)updateLight();updateChopper(dt);
  shake=Math.max(0,shake-dt*2.5);const sx=(R()-.5)*shake,sz=(R()-.5)*shake;
  camera.position.set(camTarget.x+Math.sin(camYaw)*Math.cos(camPitch)*camDist+sx,Math.sin(camPitch)*camDist,camTarget.z+Math.cos(camYaw)*Math.cos(camPitch)*camDist+sz);camera.lookAt(camTarget.x,1,camTarget.z);
- if(venomT>0){venomT-=dt;canvas.style.filter=venomT>0?`blur(${Math.min(3,venomT*.7).toFixed(1)}px) saturate(1.5) hue-rotate(25deg)`:''}
+ if(venomT>0){venomT-=dt;canvas.style.filter=venomT>0?`blur(${Math.min(1.5,venomT*.5).toFixed(1)}px) saturate(1.5) hue-rotate(25deg)`:''}
  if((uiOpen||!running||paused)&&$('hlab').style.display!=='none')$('hlab').style.display='none';
  mouse.tap=mouse.atap=false;renderer.render(scene,camera);drawInd(running&&!paused&&!uiOpen&&!gameOver?dt:0);if(uiOpen==='inv'&&player)renderPortrait()}
 
