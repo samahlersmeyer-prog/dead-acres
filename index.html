@@ -234,7 +234,7 @@ button:disabled{opacity:.45;cursor:default}
 <div id="pause" class="hide"><div class="panel card"><h1 style="font-size:44px">Paused</h1>
   <div class="btns"><button id="bres">Resume</button><button id="bsave">Save game</button><button class="bset">Settings</button><button id="bquit">Quit to title</button></div><p id="saveinfo" style="font-size:14px"></p>
   <p style="font-size:14px">Tips: Zombies are slow and sleepy in daylight but chase anyone who walks too close. At night they are faster, more of them come out, and loud noise near your camp fills the noise meter. If it fills up, a horde comes for you. Walls are cheap, so stack them in layers. A gate lets you and your survivors through but stops the dead.</p></div></div>
-<div id="asetup" class="panel modal hide" style="width:min(760px,96vw);z-index:25"><h2>The Dead Acres Games</h2><p style="margin:0 0 8px">24 tributes, 2 from each district. Pick yours and an arena. The odds come from the Capitol's betting books.</p><h3>Your district</h3><div id="as_d" class="agrid"></div><h3>Arena</h3><div id="as_m" class="agrid am"></div><p id="as_info" style="font-size:15px"></p><div class="btns" style="margin-bottom:0"><button id="as_go">Enter the arena</button><button id="as_back">Back</button></div></div>
+<div id="asetup" class="panel modal hide" style="width:min(760px,96vw);z-index:25"><h2>The Dead Acres Games</h2><p style="margin:0 0 8px">24 tributes, 2 from each district. Pick yours and an arena. The odds come from the Capitol's betting books.</p><h3>Your district</h3><div id="as_d" class="agrid"></div><h3>Arena</h3><div id="as_m" class="agrid am"></div><h3>Difficulty</h3><div id="as_df" class="agrid am" style="grid-template-columns:repeat(3,1fr)"></div><p id="as_info" style="font-size:15px"></p><div class="btns" style="margin-bottom:0"><button id="as_go">Enter the arena</button><button id="as_back">Back</button></div></div>
 <div id="gifts" class="panel modal hide" style="width:min(560px,94vw)"><button class="close" data-close>Close</button><h2>Sponsor gifts</h2><p id="g_info" style="font-size:14px;margin:0 0 8px"></p><div id="g_list"></div></div>
 <div id="over" class="hide"><div class="panel card"><h1 id="overt" style="font-size:48px">You died</h1><p id="overs"></p><div id="olog" class="hide"></div><div class="btns"><button id="bagain">Try again</button><button id="bovtitle">Title screen</button></div></div></div>
 <div id="settings" class="panel modal hide" style="width:min(520px,94vw)"><button class="close" id="setclose">Close</button><h2>Settings</h2><div class="ctrlpick" style="margin:4px 0 8px"><span>Controls</span><button data-ctrl="wasd">Keyboard + mouse aim</button><button data-ctrl="click">Click to move</button></div><div class="sets">
@@ -693,7 +693,7 @@ function spawnZombie(x,z,type,horde){
  const zz={x,z,type,T,hp:T.hp*(1+(day-1)*.04)*DIFF[SET.diff].hp,h,state:horde?'horde':'wander',horde:!!horde,night:isNight(),r:T.r,wt:0,dir:R()*6.28,idle:0,atk:0,think:R()*.3,flash:0,dead:0,stuck:0,side:0,sideT:0,px:x,pz:z,tgt:null};
  zombies.push(zz);return zz}
 function removeZombie(z){scene.remove(z.h.g);z.h.g.traverse(o=>{if(o.isSprite){o.material.map?.dispose();o.material.dispose()}else if(o.isMesh&&!CACHED_MAT.has(o.material))o.material.dispose()});z.gone=true}
-function damageZombie(z,d,kx,kz,src){if(z.dead||z.gone)return;z.hp-=d;z.flash=Math.max(z.flash,.12);const kb=z.T.mut&&src==='p'?.5:.25;z.x+=kx*kb;z.z+=kz*kb;if(z.T.mut&&src==='p'&&!(z.wind>0))z.stun=.15;burst(z.x,1.2,z.z,0x8a1a12,4,3.5);if(src==='p'&&d>=1)dmgNum(z.x,z.z,Math.round(d),z.hp<=0);
+function damageZombie(z,d,kx,kz,src){if(z.dead||z.gone)return;if(src==='p'&&friendly(z))return;z.hp-=d;z.flash=Math.max(z.flash,.12);const kb=z.T.mut&&src==='p'?.5:.25;z.x+=kx*kb;z.z+=kz*kb;if(z.T.mut&&src==='p'&&!(z.wind>0))z.stun=.15;burst(z.x,1.2,z.z,0x8a1a12,4,3.5);if(src==='p'&&d>=1)dmgNum(z.x,z.z,Math.round(d),z.hp<=0);
  if(src==='p'&&z.state!=='chase'){z.state='chase';z.tgt=player}
  if(z.hp<=0){z.dead=1.4;kills++;sfx('hit');if(src==='p'){hitStop=.06;if(z.T.mut){sfx('yelp');burst(z.x,1,z.z,0xffe08a,12,6,.16)}}if(z.trib){tribDown(z,src);return}if(z.T.mut&&arena){dropLoot(z.x,z.z,['food',1]);if(src==='p')arenaGain('mut')}if(z.T.boom)explode(z);if(R()<.09){const it=pick([['p9',rint(2,6)],['scrap',rint(1,2)],['cloth',rint(1,2)],['food',1],['p9',rint(2,4)]]);dropLoot(z.x,z.z,it)}}}
 // bloaters burst on death: hurts everything close, so kill them from range
@@ -822,7 +822,7 @@ function attack(){const P=player;if(P.cd>0||P.reload>0)return;const w=curWeapon(
   if(hit){sfx('hit');shake=Math.max(shake,.07)}makeNoise(P.x,P.z,5,0)}}
 function hitscan(ox,oz,dx,dz,range,dmg,pierce,col,src){
  let maxT=range;for(let t=.5;t<range;t+=.5){const x=cellOf(ox+dx*t),z=cellOf(oz+dz*t);if(!inG(x,z)){maxT=t;break}const c=idx(x,z);if(block[c]&&ground[c]!==GT.WATER&&!(nodeAt[c]>=0&&nodes[nodeAt[c]].t==='crop')){maxT=t;break}}
- const hits=[];for(const z of zombies){if(z.dead||z.gone)continue;const vx=z.x-ox,vz=z.z-oz,t=vx*dx+vz*dz;if(t<-(z.r+.2)||t>maxT)continue;if(Math.abs(vx*dz-vz*dx)<z.r+.15)hits.push([Math.max(0,t),z])}
+ const hits=[];for(const z of zombies){if(z.dead||z.gone||(src==='p'&&friendly(z)))continue;const vx=z.x-ox,vz=z.z-oz,t=vx*dx+vz*dz;if(t<-(z.r+.2)||t>maxT)continue;if(Math.abs(vx*dz-vz*dx)<z.r+.15)hits.push([Math.max(0,t),z])}
  hits.sort((a,b)=>a[0]-b[0]);let end=maxT;let n=0;for(const[t,z]of hits){damageZombie(z,dmg,dx,dz,src);end=t;if(++n>pierce)break}
  if(!hits.length&&maxT<range)burst(ox+dx*maxT,1.2,oz+dz*maxT,0xd8c8a0,3,2,.08);
  tracer(ox,oz,ox+dx*end,oz+dz*end,col)}
@@ -1271,7 +1271,7 @@ document.querySelectorAll('#tbtns button').forEach(b=>{const k=b.dataset.k;
 // touch aims for you: nearest zombie in reach, else the way you're walking
 let lastMove=0,autoTgt=null;
 function autoAim(){const P=player,w=curWeapon(),reach=w?Math.min(ITEMS[w.id].rng,20):4.5;let best=null,bd=1e9;
- for(const z of zombies){if(z.dead||z.gone||!z.h.g.visible||(!w&&z.T.boom))continue;const d=dist(z,P)-(z.state==='chase'&&z.tgt===P?2:0);if(d<reach&&d<bd&&!lineBlockedStatic(P.x,P.z,z.x,z.z)){bd=d;best=z}}
+ for(const z of zombies){if(z.dead||z.gone||!z.h.g.visible||(!w&&z.T.boom)||friendly(z))continue;const d=dist(z,P)-(z.state==='chase'&&z.tgt===P?2:0);if(d<reach&&d<bd&&!lineBlockedStatic(P.x,P.z,z.x,z.z)){bd=d;best=z}}
  autoTgt=best;if(best){aim.set(best.x,1,best.z)}else{if(Math.hypot(joy.x,joy.y)>.15)lastMove=Math.atan2(joy.y*Math.sin(camYaw)+joy.x*Math.cos(camYaw),joy.y*Math.cos(camYaw)-joy.x*Math.sin(camYaw));aim.set(P.x+Math.sin(lastMove)*5,1,P.z+Math.cos(lastMove)*5)}}
 
 /* ================= CLICK TO MOVE ================= */
@@ -1294,7 +1294,7 @@ const NODE_LAB={tree:'Chop tree',rock:'Break rock',wreck:'Strip car for scrap',b
 const PJ=new THREE.Vector3();
 function pickScreen(attackOnly){const W=innerWidth,H=innerHeight,mx=mouse.x,my=mouse.y,P=player;let best=null,bs=1;
  const tryP=(x,y,z,rad,mk)=>{PJ.set(x,y,z).project(camera);if(PJ.z>1)return;const d=Math.hypot((PJ.x+1)/2*W-mx,(1-PJ.y)/2*H-my)/rad;if(d<bs){bs=d;best=mk}};
- for(const z of zombies)if(!z.dead&&!z.gone&&z.h.g.visible&&dist(z,P)<60)tryP(z.x,z.T.beast?.7:z.T.swarm?1.4:1.1*z.T.sc,z.z,z.T.mut?55:38,()=>({t:'attack',z,lab:'Attack '+(z.trib?z.name:z.type)}));
+ for(const z of zombies)if(!z.dead&&!z.gone&&z.h.g.visible&&!friendly(z)&&dist(z,P)<60)tryP(z.x,z.T.beast?.7:z.T.swarm?1.4:1.1*z.T.sc,z.z,z.T.mut?55:38,()=>({t:'attack',z,lab:'Attack '+(z.trib?z.name:z.type)}));
  if(attackOnly)return best&&best();
  for(const n of npcs)if(!n.rec&&!n.dead&&dist(n,P)<60)tryP(n.x,1.2,n.z,36,()=>({t:'use',key:'n'+n.id,x:n.x,z:n.z,arrive:2.1,lab:`Recruit ${n.name} (3 food)`}));
  for(const b of buildings)if(b.search&&!b.searched&&Math.hypot(b.door.x-P.x,b.door.z-P.z)<70)tryP(b.door.x,2.3,b.door.z,40,()=>({t:'use',key:'b'+b.id,x:b.door.x,z:b.door.z+.4,arrive:1.6,lab:'Search '+BLABEL[b.type]}));
@@ -1302,7 +1302,7 @@ function pickScreen(attackOnly){const W=innerWidth,H=innerHeight,mx=mouse.x,my=m
  for(const st of structs)if(st.t==='workbench'||st.t==='camp'||(st.t==='farm'&&st.grow>=1)){const m=st.mesh.position;tryP(m.x,1,m.z,st.t==='camp'?60:44,()=>({t:'use',key:'s'+st.id,x:m.x,z:m.z,arrive:st.t==='camp'?3.2:2.4,lab:STRUCT_LAB[st.t]}))}
  return best&&best()}
 function leftOrder(){const v=groundAt(mouse.ndc);if(!v)return;const o=pickScreen(false)||pickAt(v.x,v.z,false);order=o;if(o.t==='attack'){showMark(o.z.x,o.z.z,0xff4a3a)}else showMark(o.x,o.z,o.t==='use'?0xffd23f:0x8cff6a);player.stuck=0}
-function nearestFoe(x,z,rad){let b=null,bd=rad;for(const e of zombies){if(e.dead||e.gone||!e.h.g.visible)continue;const d=Math.hypot(e.x-x,e.z-z);if(d<bd){bd=d;b=e}}return b}
+function nearestFoe(x,z,rad){let b=null,bd=rad;for(const e of zombies){if(e.dead||e.gone||!e.h.g.visible||friendly(e))continue;const d=Math.hypot(e.x-x,e.z-z);if(d<bd){bd=d;b=e}}return b}
 function rightOrder(){const v=groundAt(mouse.ndc);if(!v)return;let o=pickScreen(true)||pickAt(v.x,v.z,true);if(!o){const f=nearestFoe(v.x,v.z,4);if(f)o={t:'attack',z:f}}if(o){order=o;showMark(o.z.x,o.z.z,0xff4a3a)}else order=null}
 function followOrder(dt){const P=player,o=order;let tx,tz;
  if(o.t==='attack'){let z=o.z;if(!z||z.dead||z.gone){const nx=nearestFoe(P.x,P.z,8);if(nx){o.z=z=nx}else{order=null;return 0}}tx=z.x;tz=z.z;const w=curWeapon(),d=dist(P,z);
@@ -1340,8 +1340,10 @@ function baseOdds(d){let S=0;for(let i=1;i<=12;i++)S+=DSTR[i]*2;return DSTR[d]/S
 function expectedPlace(d){const all=[];for(let i=1;i<=12;i++)all.push(DSTR[i],DSTR[i]);let above=0,tie=0;for(const s of all){if(s>DSTR[d])above++;else if(s===DSTR[d])tie++}return 1+above+Math.floor((tie-1)/2)}
 function openSetup(){const g=$('as_d');g.innerHTML='';for(let d=1;d<=12;d++){const b=document.createElement('button');b.dataset.d=d;b.innerHTML=`<b>District ${d}</b><small>${fmtOdds(baseOdds(d))}</small>`;b.classList.toggle('sel',d===setupD);g.appendChild(b)}
  const m=$('as_m');m.innerHTML='';for(const k of[...Object.keys(MAPS),'random']){const b=document.createElement('button');b.dataset.m=k;b.innerHTML=`<b>${k==='random'?'Surprise me':MAPS[k].n}</b>`;b.classList.toggle('sel',k===setupMap);m.appendChild(b)}
+ const df=$('as_df');df.innerHTML='';[['Easy','Gentler muts and tributes. Good for kids.'],['Normal','The way it was meant to be played.'],['Hard','Bigger packs, harder hits.']].forEach(([n,d],i)=>{const b=document.createElement('button');b.dataset.df=i;b.innerHTML=`<b>${n}</b><small>${d}</small>`;b.classList.toggle('sel',i===SET.diff);df.appendChild(b)});
  setupInfo();$('asetup').classList.remove('hide');$('start').classList.add('hide')}
-function setupInfo(){$('as_info').innerHTML=`<b>District ${setupD}</b> · the Capitol gives you <b>${fmtOdds(baseOdds(setupD))}</b> odds (they expect you to finish about #${expectedPlace(setupD)} of 24). ${DPERK_TXT[setupD]||'No head start.'}<br><b>${setupMap==='random'?'Random arena':MAPS[setupMap].n}:</b> ${setupMap==='random'?'One of the three, picked when the games begin.':MAPS[setupMap].d}`}
+$('as_df').addEventListener('click',e=>{const b=e.target.closest('[data-df]');if(!b)return;SET.diff=+b.dataset.df;try{localStorage.setItem('deadacres_settings',JSON.stringify(SET))}catch(err){}const sl=$('s_diff');if(sl){sl.value=SET.diff;sl.dispatchEvent(new Event('input'))}openSetup()});
+function setupInfo(){$('as_info').innerHTML=`<b>District ${setupD}</b> · the Capitol gives you <b>${fmtOdds(baseOdds(setupD))}</b> odds (they expect you to finish about #${expectedPlace(setupD)} of 24). ${DPERK_TXT[setupD]||'No head start.'}<br><b>${setupMap==='random'?'Random arena':MAPS[setupMap].n}:</b> ${setupMap==='random'?'One of the three, picked when the games begin.':MAPS[setupMap].d}<br><b>Your district partner</b> fights beside you. But only one tribute can win.`}
 $('as_d').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;setupD=+b.dataset.d;openSetup()});
 $('as_m').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;setupMap=b.dataset.m;openSetup()});
 $('as_go').onclick=()=>{$('asetup').classList.add('hide');initAudio();startArena()};$('as_back').onclick=()=>{$('asetup').classList.add('hide');showStart()};
@@ -1369,6 +1371,7 @@ function startArena(){clearArena();lastMode='arena';logEl.innerHTML='';closePane
  const N=TRIB_N+1,RP=26,slot=Math.floor(R()*N);
  for(let i=0,k=0;i<N;i++){const a=i/N*Math.PI*2,x=cp.x+Math.sin(a)*RP,z=cp.z+Math.cos(a)*RP;const ped=new THREE.Mesh(cylG,cm(0x9aa0a6));ped.scale.set(.9,.15,.9);ped.position.set(x,.07,z);aObj(ped);
   if(i===slot){player.x=x;player.z=z;player.moveA=Math.atan2(cp.x-x,cp.z-z)}else spawnTrib(x,z,ds[k++])}
+ const ally=zombies.find(t=>t.trib&&t.d===setupD);if(ally){makeAlly(ally);const nb=zombies.filter(t=>t.trib&&t!==ally).sort((a,b)=>dist(a,player)-dist(b,player))[0];if(nb){[nb.x,ally.x]=[ally.x,nb.x];[nb.z,ally.z]=[ally.z,nb.z];nb.px=nb.x;nb.pz=nb.z;ally.px=ally.x;ally.pz=ally.z}ally.hp=ally.max=ally.max+25;ally.lastHp=ally.hp}
  cornucopia(cp);if(mapK==='clock')buildClock();if(mapK==='tundra')buildFires();
  zoneShown=2;updateLook();computeFF();for(let k=0;k<3;k++)arenaPop();
  running=true;gameOver=false;paused=false;['start','over','pause'].forEach(i=>$(i).classList.add('hide'));$('hud').classList.remove('hide');$('menubar').classList.remove('hide');$('touch').classList.remove('hide');document.body.classList.add('arena');$('afeed').innerHTML='';canvas.focus();
@@ -1379,7 +1382,7 @@ function spawnTrib(x,z,d){const look={skin:pick(SKINS),shirt:pick(SHIRTS),pants:
  const career=d===1||d===2||d===4,pk=DPERK[d]||{};
  noShadowTouch(h.g);const t={x,z,type:'tribute',T:ZT.tribute,hp:100+(pk.hp||0),max:100+(pk.hp||0),h,state:'wait',r:.42,dead:0,flash:0,trib:true,name,d,career,look,eqv:{melee:pk.melee?{id:pk.melee}:null,gun:null,head:null,body:null,outfit:pk.outfit?{id:pk.outfit}:null,feet:null},ammo:0,arm:0,band:pk.band||0,cd:R()*.5,think:R()*.3,
   brave:career?.8+R()*.2:.25+R()*.55,plan:R()<(career?.9:.06)?'pile':'scatter',hitAt:-99,hideT:0,goal:null,face:0,px:x,pz:z,stuck:0,side:0,sideT:0,wt:0,id:++uid,lastHp:0};
- t.lastHp=t.hp;dressHuman(h,t.eqv,'melee',look);zombies.push(t);return t}
+ t.lastHp=t.hp;t.lab=lab;dressHuman(h,t.eqv,'melee',look);zombies.push(t);return t}
 function cornucopia(cp){const g=new THREE.Group();const horn=new THREE.Mesh(new THREE.ConeGeometry(2.4,6,10,1,true),new THREE.MeshLambertMaterial({color:0xd8a93a,side:THREE.DoubleSide}));horn.rotation.z=Math.PI/2;horn.position.y=2;g.add(horn);g.position.set(cp.x,0,cp.z);g.rotation.y=R()*6.28;aObj(g);
  const pool=['knife','knife','bat','bat','bat','machete','machete','axe','pitchfork','pitchfork','pistol','pistol','pistol','shotgun','smg','rifle','bikehelm','footballhelm','riothelm','hardhat','leather','vest','sneakers','hoodie','camo',['p9',10],['p9',10],['p9',8],['p9',8],['p9',6],['p9',6],['food',2],['food',2],['food',3],['bandage',1],['bandage',2],['medkit',1],['medkit',1]];
  pool.forEach(e=>{const a=R()*6.28,d=2.5+R()*7,it=Array.isArray(e)?e:[e,0,ITEMS[e].k==='gun'];dropLoot(cp.x+Math.sin(a)*d,cp.z+Math.cos(a)*d,it)});
@@ -1387,7 +1390,18 @@ function cornucopia(cp){const g=new THREE.Group();const horn=new THREE.Mesh(new 
  for(let i=0;i<14;i++){const a=R()*6.28,d=12+R()*10;dropLoot(cp.x+Math.sin(a)*d,cp.z+Math.cos(a)*d,pick([['knife',0],['bandage',1],['food',2],['p9',6],['bat',0],['cap',0]]))}}
 
 // ---- tributes ----
-function tribDown(t,src){t.state='down';const A=arena;const BY={p:'you',t:'another tribute',z:'the dead',mut:'the muts',zone:'the ring',fog:'poison fog',cold:'the cold',rain:'blood rain',lightning:'lightning',wave:'the wave'};const by=BY[src]||'the dead';if(src==='p')A.elim++;
+function relabel(t,txt,bg){t.h.g.remove(t.lab);t.lab.material.map.dispose();t.lab.material.dispose();const lab=textSprite(txt,bg,'#fbecc6',320,56,30);lab.scale.set(3.2,.56,1);lab.position.y=2.75;t.h.g.add(lab);t.lab=lab}
+function makeAlly(t){t.ally=true;t.plan='ally';t.brave=Math.max(t.brave,.7);relabel(t,`Ally · ${t.name}`,'rgba(30,90,50,.88)');arena.ally=t;arena.allyGive=0;arena.betray=0}
+const friendly=z=>z&&z.ally&&arena&&!arena.betray;
+function allyEnemy(t){const P=player;let best=null,bd=12;for(const o of zombies){if(o===t||o.dead||o.gone||!o.h.g.visible)continue;const dp=dist(o,P),dt=dist(o,t);const d=o.tgt===t&&dt<6?dt:dp-(o.tgt===P?3:0);if(d<bd){bd=d;best=o}}return best}
+function turnAlly(){const A=arena,t=A.ally;if(!t||t.dead||A.betray)return;A.betray=1;relabel(t,`${t.name} · ${t.d}`,'rgba(140,24,16,.9)');t.ally=false;t.brave=1;
+ banner('Only one can win');msg(`${t.name} turns on you. Your district partner wants the crown.`,'#ff9a8a');sfx('alarm',.5);t.mode='fight';t.enemy=player;t.think=.5}
+function allyThink(){const A=arena,t=A.ally;if(!t||t.dead||A.betray||player.hp<=0)return;const left=tribsLeft();
+ if(left<=1){if(!A.betrayWarn){A.betrayWarn=A.t;msg(`${t.name} stops walking beside you and grips their weapon...`,'#ffd0a0')}else if(A.t-A.betrayWarn>3)turnAlly()}
+ else if(left===2&&!A.betrayRoll){A.betrayRoll=1;if(R()<.4){A.betrayWarn=A.t;msg(`${t.name} keeps looking at you strangely...`,'#ffd0a0')}}
+ else if(A.betrayWarn&&A.t-A.betrayWarn>3&&left<=2)turnAlly();
+ if(player.hp<35&&t.band>0&&A.t>A.allyGive&&dist(t,player)<8){t.band--;res.bandage++;A.allyGive=A.t+45;msg(`${t.name} tosses you a bandage. Press H to heal.`,'#9ff0e8');sfx('pick');updateHUD()}}
+function tribDown(t,src){t.state='down';const A=arena;if(t===A.ally&&!A.betray){msg(`Your district partner ${t.name} is gone. You're on your own now.`,'#ffd0a0')}const BY={p:'you',t:'another tribute',z:'the dead',mut:'the muts',zone:'the ring',fog:'poison fog',cold:'the cold',rain:'blood rain',lightning:'lightning',wave:'the wave'};const by=BY[src]||'the dead';if(src==='p')A.elim++;
  for(const it of[t.eqv.gun,t.eqv.melee,t.eqv.head,t.eqv.body])if(it)dropLoot(t.x+(R()-.5)*2,t.z+(R()-.5)*2,[it.id,0]);if(t.ammo>0)dropLoot(t.x+(R()-.5)*2,t.z+(R()-.5)*2,['p9',Math.min(12,t.ammo)]);
  const f={name:t.name,d:t.d,by,shirt:t.look.shirt,at:Math.round(A.t)};if(src==='p')arenaGain('trib');const sk=$('skyf');sk.textContent=`${t.name} · District ${t.d}`;sk.style.opacity=1;clearTimeout(sk._t);sk._t=setTimeout(()=>sk.style.opacity=0,3500);A.fallen.push(f);A.dayFallen.push(f);A.lastDeath=A.t;
  sfx('boom',.75);const left=tribsLeft();msg(`Cannon. ${t.name}, District ${t.d}, fell to ${by}.`,src==='p'?'#ffe39a':'#ffd0a0');
@@ -1396,7 +1410,7 @@ function tribDown(t,src){t.state='down';const A=arena;const BY={p:'you',t:'anoth
 const tribsLeft=()=>zombies.filter(t=>t.trib&&!t.dead&&!t.gone).length;
 function tribArmed(t){return t.eqv.gun&&t.ammo+(t.eqv.gun.mag||0)>0}
 function tribEnemy(t,rad){let best=null,bd=rad??(tribArmed(t)?17:t.eqv.melee?11:7)*(.6+t.brave*.6);
- if(player.hp>0&&!gameOver){const d=dist(t,player);if(d<bd&&!lineBlockedStatic(t.x,t.z,player.x,player.z)){bd=d;best=player}}
+ if(player.hp>0&&!gameOver&&!friendly(t)){const d=dist(t,player);if(d<bd&&!lineBlockedStatic(t.x,t.z,player.x,player.z)){bd=d;best=player}}
  const pack=t.career&&tribsLeft()>8;// the careers hunt as a pack until it gets down to the last few
  for(const o of zombies){if(o===t||o.dead||o.gone||(pack&&o.career))continue;const d=dist(t,o)*(o.trib?1:1.25);if(d<bd&&!lineBlockedStatic(t.x,t.z,o.x,o.z)){bd=d;best=o}}return best}
 function tribWants(t,id){const it=ITEMS[id];if(it)return it.k==='melee'?(MELEE_RANK[id]||20)>(MELEE_RANK[t.eqv.melee?.id||'fists']):it.k==='gun'?!t.eqv.gun||(GUN_RANK[id]>GUN_RANK[t.eqv.gun.id]):(it.k==='head'&&!t.eqv.head)||(it.k==='body'&&!t.eqv.body);return id==='p9'||id==='bandage'||id==='medkit'||(id==='food'&&t.hp<t.max-10)}
@@ -1410,9 +1424,9 @@ function tribAttack(t,e){const P=player,g=t.eqv.gun,d=dist(t,e),mul=(t.career?1.
  if(g&&(g.mag>0||t.ammo>0)){const it=ITEMS[g.id];if(g.mag<=0){const k=Math.min(it.mag,t.ammo);g.mag=k;t.ammo-=k;t.cd=it.rl*1.4;return}
   if(d>Math.min(it.rng,20)||t.cd>0)return false;g.mag--;t.cd=it.cd*2.2;sfx(g.id==='smg'?'smg':g.id,.4);
   for(let i=0;i<it.pel;i++){const a=t.face+(R()-.5)*2*it.spread*2.2,dx=Math.sin(a),dz=Math.cos(a),vx=e.x-t.x,vz=e.z-t.z,along=vx*dx+vz*dz;const hit=along>0&&Math.abs(vx*dz-vz*dx)<(e.r||.42)+.25&&R()<.8;
-   tracer(t.x+dx*.8,t.z+dz*.8,t.x+dx*(hit?along:Math.min(it.rng,20)),t.z+dz*(hit?along:Math.min(it.rng,20)),0xfff2a0);if(hit){if(e===P)hurt(P,it.dmg*.7*mul,t);else damageZombie(e,it.dmg*(e.trib?.4:1),dx,dz,'t')}}return true}
+   tracer(t.x+dx*.8,t.z+dz*.8,t.x+dx*(hit?along:Math.min(it.rng,20)),t.z+dz*(hit?along:Math.min(it.rng,20)),0xfff2a0);if(hit){if(e===P)hurt(P,it.dmg*.7*mul,t);else damageZombie(e,it.dmg*(e.trib?(e.ally?.25:.4):1),dx,dz,'t')}}return true}
  const id=t.eqv.melee?.id||'fists',it=ITEMS[id];if(d>it.rng+(e.r||.42)+.1)return false;if(t.cd>0)return true;t.cd=it.cd*1.7;t.swing=.25;sfx('swing',.4);
- if(e===P)hurt(P,it.dmg*.75*mul,t);else damageZombie(e,it.dmg*(t.career?1.15:1)*(e.trib?.4:1),(e.x-t.x)/d,(e.z-t.z)/d,'t');return true}
+ if(e===P)hurt(P,it.dmg*.75*mul,t);else damageZombie(e,it.dmg*(t.career?1.15:1)*(e.trib?(e.ally?.25:.4):1),(e.x-t.x)/d,(e.z-t.z)/d,'t');return true}
 function dangerAt(x,z){const A=arena;for(const f of A.fogs)if(Math.hypot(x-f.x,z-f.z)<f.r+5)return{x:f.x,z:f.z};if(A.map==='clock'&&A.hz&&['fog','rain','lightning','wave'].includes(A.hz)&&inWedge(x,z,A.hour))return{wedge:1};return null}
 function updateTrib(t,dt){const h=t.h,A=arena;let tx=t.x,tz=t.z,spd=0;t.cd-=dt;
  if(A.phase==='fight'){
@@ -1421,15 +1435,16 @@ function updateTrib(t,dt){const h=t.h,A=arena;let tx=t.x,tz=t.z,spd=0;t.cd-=dt;
    if(t.hp<t.max*.55&&t.band>0){t.band--;t.hp=Math.min(t.max,t.hp+35)}
    if(hit)t.hitAt=A.t;const early=A.t<45&&!t.career,dz=dangerAt(t.x,t.z),endgame=tribsLeft()<=4||ringAt(A.t).last||A.t>780;
    const ahead=A.fallen.length>4+Math.max(0,A.t-30)/50;
-   let e=tribEnemy(t,endgame?70:ahead&&!hit?2.5:t.career&&A.t<40?(hit?7:5):t.career&&A.t>120?28:early?(hit?6:2.5):t.mode==='hide'?(hit?8:4):undefined);t.enemy=null;
+   let e=friendly(t)?allyEnemy(t):tribEnemy(t,endgame?70:ahead&&!hit?2.5:t.career&&A.t<40?(hit?7:5):t.career&&A.t>120?28:early?(hit?6:2.5):t.mode==='hide'?(hit?8:4):undefined);t.enemy=null;
    // only pick fights you think you can win, unless cornered, a career, or it's the end
-   if(e&&(e.trib||e===player)&&(!t.career||ahead)&&!endgame&&!hit&&dist(t,e)>2.2&&strengthOf(t)<strengthOf(e)*1.15){const a=Math.atan2(t.x-e.x,t.z-e.z);t.goal={x:t.x+Math.sin(a)*14,z:t.z+Math.cos(a)*14};t.mode='avoid';e=null}
+   if(e&&!friendly(t)&&(e.trib||e===player)&&(!t.career||ahead)&&!endgame&&!hit&&dist(t,e)>2.2&&strengthOf(t)<strengthOf(e)*1.15){const a=Math.atan2(t.x-e.x,t.z-e.z);t.goal={x:t.x+Math.sin(a)*14,z:t.z+Math.cos(a)*14};t.mode='avoid';e=null}
    if(A.t-t.hitAt>12&&t.hp<t.max)t.hp=Math.min(t.max,t.hp+.15);
    if(dc>A.r-Math.min(6,A.r*.35)){t.mode='zone';t.goal={x:A.cx+(R()-.5)*8,z:A.cz+(R()-.5)*8}}
    else if(dz){t.mode='flee';if(dz.wedge){const a=Math.atan2(-(t.z-A.cz),t.x-A.cx)+(R()<.5?-.9:.9),d=Math.max(18,dc);t.goal={x:A.cx+Math.cos(a)*d,z:A.cz-Math.sin(a)*d}}else{const a=Math.atan2(t.x-dz.x,t.z-dz.z);t.goal={x:t.x+Math.sin(a)*16,z:t.z+Math.cos(a)*16}}}
    else if(A.map==='tundra'&&isNight()&&A.fires.length){let f=A.fires[0],fd=1e9;for(const q of A.fires){if(Math.hypot(q.x-A.cx,q.z-A.cz)>A.r-4)continue;let crowd=0;for(const o of zombies)if(o!==t&&o.trib&&!o.dead&&Math.hypot(o.x-q.x,o.z-q.z)<8)crowd++;const d=Math.hypot(q.x-t.x,q.z-t.z)+crowd*25;if(d<fd){fd=d;f=q}}fd=Math.hypot(f.x-t.x,f.z-t.z);if(e&&(hit||!ahead&&dist(t,e)<3)){t.mode='fight';t.enemy=e}else{t.mode='warm';t.goal=fd>4?{x:f.x+1.5,z:f.z+1.5}:null}}
    else if(e&&(t.hp<t.max*.3&&t.brave<.8||ahead&&hit&&t.hp<t.max*.6&&e.trib!==undefined)){t.mode='flee';t.enemy=e;const a=Math.atan2(t.x-e.x,t.z-e.z);t.goal={x:t.x+Math.sin(a)*14,z:t.z+Math.cos(a)*14}}
    else if(e){t.mode='fight';t.enemy=e}
+   else if(friendly(t)){const d=dist(t,player);t.mode='follow';if(d>4.5){const a=Math.atan2(t.x-player.x,t.z-player.z);t.goal={x:player.x+Math.sin(a)*2.5,z:player.z+Math.cos(a)*2.5}}else t.goal=null}
    else if(t.mode==='avoid'&&t.goal&&Math.hypot(t.goal.x-t.x,t.goal.z-t.z)>2){}
    else if(t.mode==='hide'&&t.hideT>A.t){t.goal=null}
    else if(t.feastT>A.t){t.mode='feast';t.goal={x:A.cx+(R()-.5)*4,z:A.cz+(R()-.5)*4}}
@@ -1440,7 +1455,7 @@ function updateTrib(t,dt){const h=t.h,A=arena;let tx=t.x,tz=t.z,spd=0;t.cd-=dt;
      else{t.mode='roam';t.wt-=.3;if(!t.goal||t.wt<=0||Math.hypot(t.goal.x-t.x,t.goal.z-t.z)<2){t.wt=5+R()*6;const a=R()*6.28,d=R()*A.r*.7;t.goal={x:A.cx+Math.sin(a)*d,z:A.cz+Math.cos(a)*d}}}}}
    t.mode0=t.mode;t.state=t.mode==='fight'&&t.enemy===player?'chase':'roam';t.tgt=t.enemy}
   if(t.mode==='fight'&&t.enemy&&!t.enemy.dead&&!(t.enemy===player&&gameOver)){const e=t.enemy;if(!tribAttack(t,e)){tx=e.x;tz=e.z;spd=t.T.spd}}
-  else if(t.goal){tx=t.goal.x;tz=t.goal.z;spd=t.mode==='flee'||t.mode==='zone'||t.mode==='scatter'?t.T.spd*1.15:t.T.spd*.8}
+  else if(t.goal){tx=t.goal.x;tz=t.goal.z;spd=t.mode==='follow'&&dist(t,player)>9?t.T.spd*1.25:t.mode==='flee'||t.mode==='zone'||t.mode==='scatter'?t.T.spd*1.15:t.T.spd*.8}
   if(Math.hypot(t.x-A.cx,t.z-A.cz)>A.r)damageZombie(t,6*dt,0,0,'zone')}
  let dx=tx-t.x,dz=tz-t.z,dl=Math.hypot(dx,dz);
  if(spd>0&&dl>.3){dx/=dl;dz/=dl;if(t.sideT>0){t.sideT-=dt;const a=Math.atan2(dx,dz)+t.side*1.3;dx=Math.sin(a);dz=Math.cos(a)}t.x+=dx*spd*dt;t.z+=dz*spd*dt;if(t.mode!=='fight')t.face=Math.atan2(dx,dz)}else spd=0;
@@ -1532,6 +1547,7 @@ function updateArena(dt){const A=arena;
  A.dropT-=dt;if(A.dropT<=0){A.dropT=150+R()*30;sponsorDrop()}
  for(let i=A.evWatch.length-1;i>=0;i--)if(A.t>=A.evWatch[i]){A.evWatch.splice(i,1);if(player.hp>0){arenaGain('event');msg('You survived the Gamemakers. The sponsors noticed. +10 Hype','#ffe39a')}}
  for(let i=A.chutes.length-1;i>=0;i--){const c=A.chutes[i];c.t-=dt;c.g.position.y=Math.max(0,c.t/6*28);c.g.rotation.y+=dt;if(c.t<=0){scene.remove(c.g);A.chutes.splice(i,1);c.items.forEach((it,k)=>dropLoot(c.x+k*.9,c.z,it));sfx('pick');msg('Your sponsor gift landed.','#9ff0e8')}}
+ allyThink();
  if(A.feast===0&&A.t>=420){A.feast=1;banner('The Feast');msg('In 30 seconds the Cornucopia fills with backpacks. One is for District '+A.dist+'.','#ffd0a0');sfx('alarm',.6)}
  if(A.feast===1&&A.t>=450){A.feast=2;startFeast()}
  for(let i=A.beams.length-1;i>=0;i--){const b=A.beams[i];b.t-=dt;b.m.material.opacity=Math.min(.55,b.t/4);if(b.t<=0||b.L.taken){scene.remove(b.m);A.beams.splice(i,1)}}}
@@ -1550,7 +1566,7 @@ function startFeast(){const A=arena;banner('The Feast is open!');sfx('alarm',.7)
  const mine=[['medkit',1],state.eq.melee?.id==='axe'?['shotgun',0,true]:[nextMelee(),0]];const a0=R()*6.28;
  [mine,[['medkit',1],['p9',12]],[['machete',0],['food',3]],[['vest',0],['bandage',2]]].forEach((items,i)=>{const a=a0+i*Math.PI/2,x=A.cx+Math.sin(a)*3.2,z=A.cz+Math.cos(a)*3.2;items.forEach((it,k)=>dropLoot(x+k*.8,z,it));
   if(i===0){const m=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,30,8,1,true),new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,opacity:.6,depthWrite:false}));m.position.set(x,15,z);aObj(m);A.beams.push({m,L:groundLoot[groundLoot.length-1],t:60});msg(`District ${A.dist}'s backpack is marked with a gold light, ${dirWord(x,z)} of you.`,'#ffe39a')}});
- const rush=zombies.filter(t=>t.trib&&!t.dead&&!t.gone&&Math.hypot(t.x-A.cx,t.z-A.cz)<60).sort((a,b)=>Math.hypot(a.x-A.cx,a.z-A.cz)-Math.hypot(b.x-A.cx,b.z-A.cz)).slice(0,5);rush.forEach(t=>t.feastT=A.t+40)}
+ const rush=zombies.filter(t=>t.trib&&!t.dead&&!t.gone&&Math.hypot(t.x-A.cx,t.z-A.cz)<60).sort((a,b)=>Math.hypot(a.x-A.cx,a.z-A.cz)-Math.hypot(b.x-A.cx,b.z-A.cz)).filter(t=>!t.ally).slice(0,5);rush.forEach(t=>t.feastT=A.t+40)}
 function nightfall(){const A=arena,f=A.dayFallen;A.dayFallen=[];const box=$('bcast');
  box.innerHTML=`<b>The fallen</b>${f.length?f.map(x=>`<div><i style="background:#${x.shirt.toString(16).padStart(6,'0')}"></i>${x.name}<small>District ${x.d}</small></div>`).join(''):'<div>No one fell today.</div>'}`;box.classList.remove('hide');setTimeout(()=>box.classList.add('hide'),8000);
  [392,392,523,494,440,392].forEach((n,i)=>setTimeout(()=>{if(!AC)return;try{const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=n;g.gain.setValueAtTime(.12,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.45);o.connect(g);g.connect(master);o.start();o.stop(AC.currentTime+.5)}catch(e){}},i*380))}
