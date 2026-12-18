@@ -140,7 +140,8 @@ button:disabled{opacity:.45;cursor:default}
 .touch.building #tbtns{display:none}
 #rotate{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;text-align:center;background:#173018;color:var(--cream);font-size:24px;padding:30px}
 @media (orientation:portrait){.touch #rotate{display:flex}}
-.tkeys{display:none}.touch .tkeys{display:grid}.touch .mkeys{display:none}
+.tkeys,.ckeys{display:none}.touch .tkeys{display:grid}.touch .mkeys{display:none}.clickmode .ckeys{display:grid}.clickmode .mkeys{display:none}.clickmode #xhair{display:none}
+.ctrlpick{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 2px;font-weight:600}.ctrlpick button{font-size:15px;padding:4px 12px;min-height:32px}.ctrlpick button.sel{background:var(--gold);border-color:var(--wood2)}.touch .ctrlpick{display:none}
 .touch #menubar small{display:none}
 .touch,.touch *{-webkit-touch-callout:none}
 .touch button{touch-action:manipulation}
@@ -195,9 +196,11 @@ button:disabled{opacity:.45;cursor:default}
 <div id="start"><div class="panel card">
   <h1>Dead Acres</h1>
   <p>You wake at the edge of town. The city is dead and the farms have gone quiet. Scavenge by day, build by dusk and hold out through the night. Gunfire draws the dead to you.</p>
+  <div class="ctrlpick"><span>Controls</span><button data-ctrl="wasd">Keyboard + mouse aim</button><button data-ctrl="click">Click to move</button></div>
   <div class="btns"><button id="bnew" disabled>New game</button><button id="bcont" class="hide">Continue</button><button class="bset">Settings</button></div>
   <div id="loading">Loading the countryside…</div>
   <div class="keys tkeys"><b>Joystick</b><span>Move. Push all the way to sprint.</span><b>Attack</b><span>Hold to fight. It aims at the nearest zombie.</span><b>Use</b><span>Hold to chop, mine, scrap and search houses.</span><b>Swap / Reload</b><span>Switch between melee and gun / reload</span><b>Build</b><span>Tap the ground to place, drag for walls. Turn on Remove to tear down.</span><b>Eat / Heal</b><span>Food / bandage or medkit</span></div>
+  <div class="keys ckeys"><b>Left click</b><span>Walk there. Click a tree, rock, car, house, survivor or the workbench to walk over and use it.</span><b>Right click</b><span>Attack the zombie you click (you'll chase it). On empty ground, swing or shoot that way; hold to keep going.</span><b>Arrows / middle drag</b><span>Turn the camera. Wheel zooms.</span><b>Space · Q / R</b><span>Use what's in front of you · swap weapon / reload</span><b>B</b><span>Build mode. Left click or drag to place, right click to remove.</span><b>Tab, N, C · F / H / M</b><span>Backpack, survivors, crafting · eat / heal / big map</span><b>WASD, Esc</b><span>Still work: WASD walks (and cancels an order), Esc cancels or pauses.</span></div>
   <div class="keys mkeys">
     <b>WASD</b><span>Move. Hold Shift to sprint.</span>
     <b>Mouse</b><span>Aim. Left click to attack. Right-drag to turn the camera, wheel to zoom.</span>
@@ -213,7 +216,7 @@ button:disabled{opacity:.45;cursor:default}
   <div class="btns"><button id="bres">Resume</button><button id="bsave">Save game</button><button class="bset">Settings</button><button id="bquit">Quit to title</button></div><p id="saveinfo" style="font-size:14px"></p>
   <p style="font-size:14px">Tips: Zombies are slow and sleepy in daylight but chase anyone who walks too close. At night they are faster, more of them come out, and loud noise near your camp fills the noise meter. If it fills up, a horde comes for you. Walls are cheap, so stack them in layers. A gate lets you and your survivors through but stops the dead.</p></div></div>
 <div id="over" class="hide"><div class="panel card"><h1 id="overt" style="font-size:48px">You died</h1><p id="overs"></p><div class="btns"><button id="bagain">Try again</button></div></div></div>
-<div id="settings" class="panel modal hide" style="width:min(520px,94vw)"><button class="close" id="setclose">Close</button><h2>Settings</h2><div class="sets">
+<div id="settings" class="panel modal hide" style="width:min(520px,94vw)"><button class="close" id="setclose">Close</button><h2>Settings</h2><div class="ctrlpick" style="margin:4px 0 8px"><span>Controls</span><button data-ctrl="wasd">Keyboard + mouse aim</button><button data-ctrl="click">Click to move</button></div><div class="sets">
 <label for="s_diff">Difficulty <b id="v_diff"></b><input type="range" id="s_diff" min="0" max="2" step="1"></label>
 <label for="s_dens">Number of zombies <b id="v_dens"></b><input type="range" id="s_dens" min="50" max="200" step="10"></label>
 <label for="s_horde">Horde size <b id="v_horde"></b><input type="range" id="s_horde" min="50" max="200" step="10"></label>
@@ -228,7 +231,7 @@ button:disabled{opacity:.45;cursor:default}
 {
 const $=id=>document.getElementById(id);
 const CELL=2,G=220,WS=G*CELL,SEED=20261217;
-const SET={diff:1,dens:100,horde:100,dayScale:100,nightMin:2,transMin:1};try{Object.assign(SET,JSON.parse(localStorage.getItem('deadacres_settings')||'{}'))}catch(e){}
+const SET={diff:1,dens:100,horde:100,dayScale:100,nightMin:2,transMin:1,ctrl:'wasd'};try{Object.assign(SET,JSON.parse(localStorage.getItem('deadacres_settings')||'{}'))}catch(e){}
 const SEGS=[[0,.55,'day'],[.55,.62,'trans'],[.62,.93,'night'],[.93,1,'trans']];
 function nightSec(){const cap=Math.max(5,SET.nightMin);return Math.min(cap,SET.nightMin+.5*Math.floor((Math.max(1,day)-1)/5))*60}
 function dayMinutes(){return(day<ZONE_DAYS[0]?5:day<ZONE_DAYS[1]?6:7)*SET.dayScale/100}
@@ -751,7 +754,10 @@ function updatePlayer(dt){
  const ml=Math.hypot(mx,mz);let spd=0;const jm=Math.min(1,Math.hypot(joy.x,joy.y));const stMax=100*(1+perk('stam'));
  if(ml>0){mx/=ml;mz/=ml;spd=6.5*(1+perk('speed'))*(jm>.05&&!(K.KeyW||K.KeyA||K.KeyS||K.KeyD)?Math.max(.45,jm):1);if(K.ShiftLeft||K.ShiftRight||Math.hypot(joy.x,joy.y)>.97){if(P.stam>1){spd*=1.55;P.stam-=24*dt;P.sprint=true}}else P.sprint=false}else P.sprint=false;
  if(!P.sprint)P.stam=Math.min(stMax,P.stam+16*dt);
- P.x+=mx*spd*dt;P.z+=mz*spd*dt;collide(P,.42,solidP);
+ if(ml>0&&order){order=null}
+ const ox=P.x,oz=P.z;P.x+=mx*spd*dt;P.z+=mz*spd*dt;collide(P,.42,solidP);
+ if(ml===0&&order&&!uiOpen){spd=followOrder(dt)}
+ if(Math.hypot(P.x-ox,P.z-oz)>.004)P.moveA=Math.atan2(P.x-ox,P.z-oz);
  P.face=Math.atan2(aim.x-P.x,aim.z-P.z);
  const h=P.h;h.g.position.set(P.x,0,P.z);pRing.position.set(P.x,.08,P.z);pArrow.position.set(P.x,2.9+Math.sin(elapsed*4)*.1,P.z);h.g.rotation.y=P.face;const mv=spd>0?1:0;h.phase+=dt*(3+spd*1.6)*mv;
  h.legL.rotation.x=Math.sin(h.phase)*.7*mv;h.legR.rotation.x=-Math.sin(h.phase)*.7*mv;
@@ -759,8 +765,9 @@ function updatePlayer(dt){
  if(curWeapon()){h.armR.rotation.x=-1.5+(P.recoil||0);h.armL.rotation.x=-1.3;h.armL.rotation.z=.35;P.recoil=Math.max(0,(P.recoil||0)-dt*1.5)}
  else{h.armL.rotation.z=0;const sw=P.swing>0?P.swing/.25:0;h.armR.rotation.x=P.swing>0?lerp(-.4,-2.6,sw):-.25-Math.sin(h.phase)*.5*mv;h.armL.rotation.x=Math.sin(h.phase)*.5*mv}
  if(P.reload>0){P.reload-=dt;h.armR.rotation.x=-.8;if(P.reload<=0)finishReload()}
- if(touchAtk)P.fired=false;
- if((mouse.down||mouse.tap||touchAtk)&&!buildMode&&!uiOpen&&running)attack();
+ const ordAtk=order&&order.t==='attack'&&order.inRange,clickAtk=clickMode()&&(mouse.adown||mouse.atap||ordAtk);
+ if(touchAtk||clickAtk)P.fired=false;
+ if((mouse.down||mouse.tap||touchAtk||clickAtk)&&!buildMode&&!uiOpen&&running)attack();
  P.hunger-=dt*100/(cycleLen()*.9);if(P.hunger<=0){P.hunger=0;P.hp-=.6*dt;if(P.hp<=0)endGame('You starved.')}
  if(P.hunger>50&&P.hp<100)P.hp=Math.min(100,P.hp+.22*dt);
  // auto pickup
@@ -1067,7 +1074,7 @@ function clearSave(){try{localStorage.removeItem(SAVE_KEY)}catch(e){}lastSave=nu
 function clearDynamic(){for(const b of blueprints.slice())removeBlueprint(b);for(const z of zombies)if(!z.gone)removeZombie(z);zombies=[];for(const n of npcs)scene.remove(n.h.g);npcs=[];for(const s of structs.slice())removeStruct(s);structs=[];for(const L of groundLoot)scene.remove(L.m);groundLoot=[];if(player)scene.remove(player.h.g);for(const c in sAt)sAt[c]=null}
 function resetWorld(){for(const n of nodes){n.amt=n.amt0;if((n.t==='tree'||n.t==='rock'||n.t==='wreck'||n.t==='bush'))block[n.c]=1;nodeVisual(n)}for(const b of buildings){b.searched=false;markerVisual(b)}
  lootDefs.forEach((d,i)=>{const m=lootMesh(d.it[0]);m.position.set(d.x,0,d.z);scene.add(m);groundLoot.push({x:d.x,z:d.z,it:d.it,m,i})})}
-function newGame(data){closePanels();buildMode=false;rmMode=false;touchAtk=false;mouse.down=mouse.tap=false;hitFrom.length=0;document.body.classList.remove('building');$('buildbar').classList.add('hide');clearDynamic();resetWorld();state={bag:[],eq:{melee:{id:'knife'},gun:{id:'pistol',mag:12},head:null,body:null,outfit:{id:'plaid'},feet:null}};
+function newGame(data){closePanels();order=null;buildMode=false;rmMode=false;touchAtk=false;mouse.down=mouse.tap=false;hitFrom.length=0;document.body.classList.remove('building');$('buildbar').classList.add('hide');clearDynamic();resetWorld();state={bag:[],eq:{melee:{id:'knife'},gun:{id:'pistol',mag:12},head:null,body:null,outfit:{id:'plaid'},feet:null}};
  res={wood:2,stone:0,scrap:3,cloth:2,food:4,p9:12,bandage:1,medkit:0};tut=0;tutNight=false;tutChop=false;day=1;dayT=.08;kills=0;noisePts=0;hordeTonight=false;hordeAt=-1;searchedCount=0;elapsed=0;bloatWarned=false;bruteWarned=false;campAlarmAt=-99;sealed=false;sealT=0;
  addStruct('camp',START.x,START.z);player=newPlayer();
  if(data){tut=data.tut??3;tutNight=data.tutNight??true;day=data.day;dayT=data.t;kills=data.kills;searchedCount=data.searchedCount||0;res=data.res;res.p9=(res.p9||0)+(res.shell||0)+(res.rifle||0);delete res.shell;delete res.rifle;state.bag=data.bag;state.eq=data.eq;Object.assign(player,{x:data.p.x,z:data.p.z,hp:data.p.hp,hunger:data.p.hunger,mode:data.p.mode});
@@ -1084,7 +1091,7 @@ function endGame(why){if(gameOver)return;gameOver=true;running=false;clearSave()
 
 /* ================= INPUT ================= */
 addEventListener('keydown',e=>{if(e.code==='Tab'||e.code==='Space')e.preventDefault();if(e.code==='Escape'&&!$('settings').classList.contains('hide')){$('settings').classList.add('hide');return}if(e.repeat&&e.code!=='Space')return;K[e.code]=true;if(!running)return;
- if(e.code==='Escape'){if(uiOpen)closePanels();else if(buildMode)toggleBuild();else togglePause();return}
+ if(e.code==='Escape'){if(order&&!uiOpen&&!buildMode){order=null;return}if(uiOpen)closePanels();else if(buildMode)toggleBuild();else togglePause();return}
  if(paused)return;
  if(e.code==='Tab'||e.code==='KeyI'){uiOpen==='inv'?closePanels():openPanel('inv');return}
  if(e.code==='KeyN'){uiOpen==='surv'?closePanels():openPanel('surv');return}
@@ -1101,13 +1108,16 @@ addEventListener('keydown',e=>{if(e.code==='Tab'||e.code==='Space')e.preventDefa
  if(e.code==='Space'&&!e.repeat&&focus&&!focus.hold){focus.act();focus=null}});
 addEventListener('keyup',e=>{K[e.code]=false});
 addEventListener('blur',()=>{for(const k in K)K[k]=false;mouse.down=false;mouse.rdown=false});
-function toggleBuild(){buildMode=!buildMode;rmMode=false;touchAtk=false;$('buildbar').classList.toggle('hide',!buildMode);document.body.classList.toggle('building',buildMode);if(buildMode)renderBuildBar()}
+function toggleBuild(){buildMode=!buildMode;order=null;rmMode=false;touchAtk=false;$('buildbar').classList.toggle('hide',!buildMode);document.body.classList.toggle('building',buildMode);if(buildMode)renderBuildBar()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!paused&&!gameOver){touchAtk=false;for(const k in K)K[k]=false;togglePause()}});
 function togglePause(){paused=!paused;$('pause').classList.toggle('hide',!paused);$('saveinfo').textContent=isNight()?"Saving is only possible in daylight.":'';$('bsave').disabled=isNight()}
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 let rdrag=0;
-canvas.addEventListener('pointerdown',e=>{initAudio();canvas.focus();if(!running||paused||uiOpen||gameOver)return;setTouch(e.pointerType==='touch'||(e.pointerType==='pen'&&touchMode));mouse.x=e.clientX;mouse.y=e.clientY;mouse.ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);if(e.button===0){mouse.down=true;mouse.tap=true;dragFrom=null;if(player)player.fired=false}if(e.button===2){mouse.rdown=true;rdrag=0;mouse.lx=e.clientX}});
-addEventListener('pointerup',e=>{if(e.pointerType!=='mouse'&&e.target!==canvas)return;if(e.button===0){mouse.down=false;if(player)player.fired=false;dragFrom=null}if(e.button===2){if(buildMode&&rdrag<6&&running)demolish();mouse.rdown=false}});
+canvas.addEventListener('pointerdown',e=>{initAudio();canvas.focus();if(!running||paused||uiOpen||gameOver)return;setTouch(e.pointerType==='touch'||(e.pointerType==='pen'&&touchMode));mouse.x=e.clientX;mouse.y=e.clientY;mouse.ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);
+ if(clickMode()&&!buildMode){if(e.button===0)leftOrder();else if(e.button===2){rightOrder();mouse.adown=mouse.atap=true;if(player)player.fired=false}else if(e.button===1){e.preventDefault();mouse.rdown=true;rdrag=0;mouse.lx=e.clientX}return}
+ if(e.button===0){mouse.down=true;mouse.tap=true;dragFrom=null;if(player)player.fired=false}if(e.button===2){mouse.rdown=true;rdrag=0;mouse.lx=e.clientX}});
+addEventListener('pointerup',e=>{if(e.pointerType!=='mouse'&&e.target!==canvas)return;if(e.button===0){mouse.down=false;if(player)player.fired=false;dragFrom=null}if(e.button===2){if(buildMode&&rdrag<6&&running)demolish();mouse.rdown=false;mouse.adown=false}if(e.button===1)mouse.rdown=false});
+canvas.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault()});
 addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&(e.movementX||e.movementY))setTouch(false);if(e.pointerType!=='mouse'&&e.target!==canvas)return;mouse.x=e.clientX;mouse.y=e.clientY;mouse.ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);if(mouse.rdown){const dx=e.clientX-mouse.lx;rdrag+=Math.abs(dx);camYaw-=dx*.006;mouse.lx=e.clientX}
  const xh=$('xhair');xh.style.left=e.clientX+'px';xh.style.top=e.clientY+'px'});
 canvas.addEventListener('wheel',e=>{e.preventDefault();camDist=clamp(camDist+e.deltaY*.02,16,48)},{passive:false});
@@ -1131,7 +1141,7 @@ function updateZone(dt){const r=zoneR(),cp=campC();zWall.visible=zRing.visible=r
 let tut=0,tutNight=false,tutChop=false,tutScan=0,tutTarget=null;
 const tArrow=new THREE.Mesh(new THREE.ConeGeometry(.55,1.1,4),new THREE.MeshBasicMaterial({color:0xffd23f,depthTest:false,transparent:true}));tArrow.rotation.x=Math.PI;tArrow.renderOrder=12;tArrow.visible=false;scene.add(tArrow);
 // keyboard wording -> touch wording when playing by touch
-function tt(s){if(!touchMode||typeof s!=='string')return s;return s.replace(/\[Space\] /g,'').replace(/([Hh])old Space/g,'$1old Use').replace(/Press <b>B<\/b>/g,'Tap <b>Build</b>').replace(/Press B\b/g,'Tap Build').replace(/pick 8 · Workbench/g,'pick Workbench').replace(/Hold Shift to sprint/g,'Push the joystick all the way to sprint').replace(/Move with <b>WASD<\/b>, aim with the mouse\./g,'Move with the joystick. Attack aims at the nearest zombie for you.').replace(/ \((C|N|B|M|X|Tab)\)/g,'').replace(/with Q\b/g,'with Swap').replace(/[Cc]lick and drag/g,m=>m[0]==='C'?'Tap and drag':'tap and drag').replace(/\bclick\b/g,'tap').replace(/\bClick\b/g,'Tap')}
+function tt(s){if(typeof s!=='string')return s;if(clickMode())return s.replace(/Walk up to a tree and <b>hold Space<\/b> to chop it/g,'<b>Click a tree</b> to walk over and chop it').replace(/Walk to a tree \(follow the gold arrow\) and hold Space to chop it/g,'Click a tree (follow the gold arrow) to chop it').replace(/Move with <b>WASD<\/b>, aim with the mouse\./g,'<b>Left click</b> to walk or use things, <b>right click</b> a zombie to fight it.');if(!touchMode)return s;return s.replace(/\[Space\] /g,'').replace(/([Hh])old Space/g,'$1old Use').replace(/Press <b>B<\/b>/g,'Tap <b>Build</b>').replace(/Press B\b/g,'Tap Build').replace(/pick 8 · Workbench/g,'pick Workbench').replace(/Hold Shift to sprint/g,'Push the joystick all the way to sprint').replace(/Move with <b>WASD<\/b>, aim with the mouse\./g,'Move with the joystick. Attack aims at the nearest zombie for you.').replace(/ \((C|N|B|M|X|Tab)\)/g,'').replace(/with Q\b/g,'with Swap').replace(/[Cc]lick and drag/g,m=>m[0]==='C'?'Tap and drag':'tap and drag').replace(/\bclick\b/g,'tap').replace(/\bClick\b/g,'Tap')}
 const TUT_STEPS=[()=>'Walk to a tree (follow the gold arrow) and hold Space to chop it',()=>`Keep chopping until you have 8 wood (${res.wood||0}/8)`,()=>'Press B, pick 8 · Workbench, and click near your camp'];
 function tip(title,html,skip){closePanels();$('tipt').textContent=title;$('tipb').innerHTML=tt(html);$('tip').scrollTop=0;$('tipskip').classList.toggle('hide',!skip);uiOpen='tip';$('tip').classList.remove('hide');mouse.down=false;for(const k in K)K[k]=false}
 $('tipok').addEventListener('click',closePanels);$('tipskip').addEventListener('click',()=>{tut=3;tutNight=true;remember('tut');remember('night');closePanels()});
@@ -1186,7 +1196,7 @@ function drawInd(dt){const W=innerWidth,H=innerHeight;if(indCv.width!==W||indCv.
 
 /* ================= TOUCH CONTROLS ================= */
 let touchMode=false,touchAtk=false,rmMode=false;const joy={x:0,y:0,id:null};
-function setTouch(on){if(on===touchMode)return;touchMode=on;document.body.classList.toggle('touch',on);if(!on){rmMode=false;joy.x=joy.y=0}if(buildMode)renderBuildBar()}
+function setTouch(on){if(on===touchMode)return;touchMode=on;document.body.classList.toggle('touch',on);if(typeof applyCtrl==='function')applyCtrl();if(!on){rmMode=false;joy.x=joy.y=0}if(buildMode)renderBuildBar()}
 if(matchMedia('(pointer:coarse)').matches&&!matchMedia('(pointer:fine)').matches)setTouch(true);
 {const base=$('joy'),knob=$('knob');const mv=e=>{const r=base.getBoundingClientRect(),R0=r.width/2;let dx=e.clientX-(r.left+R0),dy=e.clientY-(r.top+R0);const l=Math.hypot(dx,dy),m=R0*.78;if(l>m){dx*=m/l;dy*=m/l}joy.x=dx/m;joy.y=dy/m;knob.style.transform=`translate(${dx}px,${dy}px)`};
  base.addEventListener('pointerdown',e=>{initAudio();setTouch(true);joy.id=e.pointerId;base.setPointerCapture(e.pointerId);mv(e)});
@@ -1204,30 +1214,78 @@ function autoAim(){const P=player,w=curWeapon(),reach=w?Math.min(ITEMS[w.id].rng
  for(const z of zombies){if(z.dead||z.gone||!z.h.g.visible||(!w&&z.T.boom))continue;const d=dist(z,P)-(z.state==='chase'&&z.tgt===P?2:0);if(d<reach&&d<bd&&!lineBlockedStatic(P.x,P.z,z.x,z.z)){bd=d;best=z}}
  if(best){aim.set(best.x,1,best.z)}else{if(Math.hypot(joy.x,joy.y)>.15)lastMove=Math.atan2(joy.y*Math.sin(camYaw)+joy.x*Math.cos(camYaw),joy.y*Math.cos(camYaw)-joy.x*Math.sin(camYaw));aim.set(P.x+Math.sin(lastMove)*5,1,P.z+Math.cos(lastMove)*5)}}
 
+/* ================= CLICK TO MOVE ================= */
+// Age of Empires style: left click walks/uses, right click fights. Optional (Settings), mouse only.
+let order=null;const clickMode=()=>SET.ctrl==='click'&&!touchMode;
+const plane0=new THREE.Plane(new THREE.Vector3(0,1,0),0),G0V=new THREE.Vector3();
+function groundAt(ndc){ray.setFromCamera(ndc,camera);return ray.ray.intersectPlane(plane0,G0V)?G0V:null}
+function pickAt(wx,wz,attackOnly){let best=null,bd=1.7;
+ for(const z of zombies){if(z.dead||z.gone||!z.h.g.visible)continue;const d=Math.hypot(z.x-wx,z.z-wz);if(d<bd){bd=d;best=z}}
+ if(best)return{t:'attack',z:best};if(attackOnly)return null;
+ for(const n of npcs)if(!n.rec&&!n.dead&&Math.hypot(n.x-wx,n.z-wz)<1.8)return{t:'use',key:'n'+n.id,x:n.x,z:n.z,arrive:2.1};
+ for(const L of groundLoot)if(!L.taken&&Math.hypot(L.x-wx,L.z-wz)<1.3)return{t:'move',x:L.x,z:L.z};
+ for(const b of buildings){if(!b.search||b.searched)continue;const inside=wx>=b.cx*CELL&&wx<=(b.cx+b.w)*CELL&&wz>=b.cz*CELL&&wz<=(b.cz+b.d)*CELL;if(inside||Math.hypot(b.door.x-wx,b.door.z-wz)<2.4)return{t:'use',key:'b'+b.id,x:b.door.x,z:b.door.z+.4,arrive:1.6}}
+ const cx=cellOf(wx),cz=cellOf(wz);let nb=null,nd=1.6;for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){if(!inG(cx+dx,cz+dz))continue;const ni=nodeAt[idx(cx+dx,cz+dz)];if(ni<0)continue;const n=nodes[ni];if(n.amt<=0)continue;const d=Math.hypot(n.x-wx,n.z-wz);if(d<nd){nd=d;nb=ni}}
+ if(nb!==null){const n=nodes[nb];return{t:'use',key:'r'+nb,x:n.x,z:n.z,arrive:2}}
+ const st=inG(cx,cz)?sAt[idx(cx,cz)]:null;if(st&&(st.t==='workbench'||st.t==='camp'||(st.t==='farm'&&st.grow>=1))){const m=st.mesh.position;return{t:'use',key:'s'+st.id,x:m.x,z:m.z,arrive:st.t==='camp'?3.2:2.4}}
+ return{t:'move',x:wx,z:wz}}
+// pick by what's drawn under the cursor (tree tops, heads, door markers), not just the ground behind it
+const PJ=new THREE.Vector3();
+function pickScreen(attackOnly){const W=innerWidth,H=innerHeight,mx=mouse.x,my=mouse.y,P=player;let best=null,bs=1;
+ const tryP=(x,y,z,rad,mk)=>{PJ.set(x,y,z).project(camera);if(PJ.z>1)return;const d=Math.hypot((PJ.x+1)/2*W-mx,(1-PJ.y)/2*H-my)/rad;if(d<bs){bs=d;best=mk}};
+ for(const z of zombies)if(!z.dead&&!z.gone&&z.h.g.visible&&dist(z,P)<60)tryP(z.x,1.1*z.T.sc,z.z,38,()=>({t:'attack',z}));
+ if(attackOnly)return best&&best();
+ for(const n of npcs)if(!n.rec&&!n.dead&&dist(n,P)<60)tryP(n.x,1.2,n.z,36,()=>({t:'use',key:'n'+n.id,x:n.x,z:n.z,arrive:2.1}));
+ for(const b of buildings)if(b.search&&!b.searched&&Math.hypot(b.door.x-P.x,b.door.z-P.z)<70)tryP(b.door.x,2.3,b.door.z,40,()=>({t:'use',key:'b'+b.id,x:b.door.x,z:b.door.z+.4,arrive:1.6}));
+ for(let i=0;i<nodes.length;i++){const n=nodes[i];if(n.amt<=0||Math.abs(n.x-P.x)>50||Math.abs(n.z-P.z)>50)continue;const tree=n.t==='tree';tryP(n.x,tree?2.6*(n.s||1):.6,n.z,tree?50:34,()=>({t:'use',key:'r'+i,x:n.x,z:n.z,arrive:2}))}
+ for(const st of structs)if(st.t==='workbench'||st.t==='camp'||(st.t==='farm'&&st.grow>=1)){const m=st.mesh.position;tryP(m.x,1,m.z,st.t==='camp'?60:44,()=>({t:'use',key:'s'+st.id,x:m.x,z:m.z,arrive:st.t==='camp'?3.2:2.4}))}
+ return best&&best()}
+function leftOrder(){const v=groundAt(mouse.ndc);if(!v)return;const o=pickScreen(false)||pickAt(v.x,v.z,false);order=o;if(o.t==='attack'){showMark(o.z.x,o.z.z,0xff4a3a)}else showMark(o.x,o.z,o.t==='use'?0xffd23f:0x8cff6a);player.stuck=0}
+function rightOrder(){const v=groundAt(mouse.ndc);if(!v)return;const o=pickScreen(true)||pickAt(v.x,v.z,true);if(o){order=o;showMark(o.z.x,o.z.z,0xff4a3a)}else order=null}
+function followOrder(dt){const P=player,o=order;let tx,tz;
+ if(o.t==='attack'){const z=o.z;if(!z||z.dead||z.gone){order=null;return 0}tx=z.x;tz=z.z;const w=curWeapon(),d=dist(P,z);
+  const r=w?Math.min(ITEMS[w.id].rng*.85,16):ITEMS[state.eq.melee?.id||'fists'].rng+z.r-.15;
+  if(d<=r&&(!w||!lineBlockedStatic(P.x,P.z,z.x,z.z))){o.inRange=true;return 0}o.inRange=false}
+ else{tx=o.x;tz=o.z;if(Math.hypot(tx-P.x,tz-P.z)<=(o.t==='use'?o.arrive:.45)){if(o.t==='move')order=null;else o.arrived=true;return 0}}
+ let spd=6.5*(1+perk('speed'));if((K.ShiftLeft||K.ShiftRight)&&P.stam>1){spd*=1.55;P.stam-=24*dt;P.sprint=true}
+ navigate(P,tx,tz,spd,dt);if((P.stuck||0)>1.5&&o.t!=='attack'){order=null;msg("Can't get there from here.")}return spd}
+function clickAim(){const P=player;if(order&&order.t==='attack'&&!order.z.dead){aim.set(order.z.x,1,order.z.z);return}if(mouse.adown||mouse.atap)return;
+ const a=P.moveA??P.face??0;aim.set(P.x+Math.sin(a)*5,1,P.z+Math.cos(a)*5)}
+const cMark=new THREE.Mesh(new THREE.RingGeometry(.45,.7,28),new THREE.MeshBasicMaterial({color:0x8cff6a,transparent:true,depthTest:false,side:THREE.DoubleSide}));cMark.rotation.x=-Math.PI/2;cMark.renderOrder=12;cMark.visible=false;scene.add(cMark);let markT=0;
+function showMark(x,z,col){cMark.position.set(x,.1,z);cMark.material.color.setHex(col);markT=.55;cMark.visible=true}
+function updateMark(dt){if(markT<=0){cMark.visible=false;return}markT-=dt;const k=markT/.55;cMark.scale.setScalar(.7+k*.9);cMark.material.opacity=k}
+// cursor shows what a click will do
+function hoverCursor(){if(!clickMode()||buildMode||!running){canvas.style.cursor='';return}const v=groundAt(mouse.ndc);if(!v)return;const o=pickScreen(false)||pickAt(v.x,v.z,false);canvas.style.cursor=o.t==='attack'?'crosshair':o.t==='use'?'pointer':'default'}
+function applyCtrl(){document.body.classList.toggle('clickmode',clickMode());document.querySelectorAll('[data-ctrl]').forEach(b=>b.classList.toggle('sel',b.dataset.ctrl===SET.ctrl))}
+document.querySelectorAll('[data-ctrl]').forEach(b=>b.addEventListener('click',()=>{SET.ctrl=b.dataset.ctrl;try{localStorage.setItem('deadacres_settings',JSON.stringify(SET))}catch(e){}order=null;applyCtrl();canvas.focus()}));
+applyCtrl();
+
 /* ================= LOOP ================= */
 let last=performance.now(),shake=0,popT=0,orbit=0;
 function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/1000);last=now;
  const upright=touchMode&&innerHeight>innerWidth;
  if(running&&!paused&&!uiOpen&&!gameOver&&!upright){elapsed+=dt;advanceTime(dt);
-  ray.setFromCamera(mouse.ndc,camera);ray.ray.intersectPlane(plane,aim);plane.constant=0;ray.ray.intersectPlane(plane,aim0);plane.constant=-1;if(touchMode&&!buildMode)autoAim();
+  ray.setFromCamera(mouse.ndc,camera);ray.ray.intersectPlane(plane,aim);plane.constant=0;ray.ray.intersectPlane(plane,aim0);plane.constant=-1;if(touchMode&&!buildMode)autoAim();else if(clickMode()&&!buildMode)clickAim();
   updatePlayer(dt);updateZone(dt);updateZombies(dt);updateTutorial(dt);updateNPCs(dt);updateStructs(dt);updateBuild();
   focus=buildMode?null:findFocus();
-  if(focus&&focus.hold&&K.Space){holdT+=dt;if(holdT>=focus.time){focus.act();holdT=0}}else holdT=0;
+  const ordUse=order&&order.t==='use'&&order.arrived;if(ordUse){if(focus&&focus.key===order.key){order.started=true;if(!focus.hold){const f=focus;order=null;focus=null;f.act()}}else{order.wait=(order.wait||0)+dt;if(order.started||order.wait>.8)order=null}}
+  if(focus&&focus.hold&&(K.Space||(ordUse&&order&&focus.key===order.key))){holdT+=dt;if(holdT>=focus.time){focus.act();holdT=0}}else holdT=0;
   const pr=$('prompt');if(focus){pr.classList.remove('hide');$('ptxt').textContent=touchMode?`${focus.hold?'Hold Use to ':'Tap Use to '}${focus.label}`:`[Space] ${focus.hold?'Hold to ':''}${focus.label}`;$('pbar').classList.toggle('hide',!focus.hold||holdT<=0);$('pbi').style.width=(holdT/(focus.time||1)*100)+'%'}else pr.classList.add('hide');
   ffTimer-=dt;if(ffDirty||ffTimer<=0){computeFF();ffTimer=2;ffPT=0}ffPT-=dt;if(ffPT<=0){ffPT=.4;if(inFF(player))computeFFP()}
   hordeCooldown-=dt;popT-=dt;if(popT<=0){popT=2.5;popManage()}
   updateFx(dt);
-  hudT-=dt;if(hudT<=0){hudT=.15;updateHUD()}
+  hudT-=dt;if(hudT<=0){hudT=.15;updateHUD();hoverCursor()}
   bannerT-=dt;if(bannerT<=0)$('banner').style.opacity=0;
   $('vign').style.opacity=player.hitT>0?1:player.hp<30?.5:0;
   for(const L of groundLoot)if(!L.taken&&Math.abs(L.x-player.x)<60&&Math.abs(L.z-player.z)<60){const g=L.m.userData.item;g.rotation.y+=dt*1.5;g.position.y=.45+Math.sin(elapsed*3+L.x)*.12;const near=Math.abs(L.x-player.x)<16&&Math.abs(L.z-player.z)<16;if(near&&!L.lab)lootLabel(L);if(L.lab)L.lab.forEach(o=>o.visible=near)}
+  if(K.ArrowLeft)camYaw+=dt*1.8;if(K.ArrowRight)camYaw-=dt*1.8;if(K.ArrowUp)camDist=clamp(camDist-dt*14,16,48);if(K.ArrowDown)camDist=clamp(camDist+dt*14,16,48);updateMark(dt);
   camTarget.lerp(V3.set(player.x,0,player.z),Math.min(1,dt*8))}
  else if(!running&&player){camTarget.set(player.x,0,player.z)}
  else if(!running){orbit+=dt*.05;const cp=campC();camTarget.set(cp.x,0,cp.z);camYaw=.55+Math.sin(orbit)*.6}
  if(running||camp)updateLight();
  shake=Math.max(0,shake-dt*2.5);const sx=(R()-.5)*shake,sz=(R()-.5)*shake;
  camera.position.set(camTarget.x+Math.sin(camYaw)*Math.cos(camPitch)*camDist+sx,Math.sin(camPitch)*camDist,camTarget.z+Math.cos(camYaw)*Math.cos(camPitch)*camDist+sz);camera.lookAt(camTarget.x,1,camTarget.z);
- mouse.tap=false;renderer.render(scene,camera);drawInd(running&&!paused&&!uiOpen&&!gameOver?dt:0);if(uiOpen==='inv'&&player)renderPortrait()}
+ mouse.tap=mouse.atap=false;renderer.render(scene,camera);drawInd(running&&!paused&&!uiOpen&&!gameOver?dt:0);if(uiOpen==='inv'&&player)renderPortrait()}
 
 /* ================= BOOT ================= */
 function boot(hot){
@@ -1236,7 +1294,7 @@ function boot(hot){
  if(hot&&hot.save){lastSave=hot.save}
  $('bnew').disabled=false;$('loading').textContent='';showStart();requestAnimationFrame(frame);
  window.claude?.hot?.snapshot?.(()=>({save:running&&!isNight()?serialize():lastSave}));
- if(/[?&]debug\b/.test(location.search))window.__dead={get state(){return{day,dayT,zombies:zombies.length,structs:structs.length,npcs:npcs.length,res,player,eq:state?.eq,look:updateLook}},newGame,addStruct,spawnHorde,spawnZombie,damageZombie,dropLoot,aim,get ui(){return uiOpen},buildings,newNPC,dbg:()=>({ffP,ff,ffo,FS,inP:inFF(player),ffNext,lineBlockedZ,sAt,blk:block,dijk,G}),get kills(){return kills},setT:t=>{dayT=t}};
+ if(/[?&]debug\b/.test(location.search))window.__dead={get state(){return{day,dayT,zombies:zombies.length,structs:structs.length,npcs:npcs.length,res,player,eq:state?.eq,look:updateLook}},newGame,addStruct,spawnHorde,spawnZombie,damageZombie,dropLoot,aim,get ui(){return uiOpen},buildings,newNPC,dbg:()=>({ffP,ff,ffo,FS,inP:inFF(player),ffNext,lineBlockedZ,sAt,blk:block,dijk,G}),get kills(){return kills},camera,nodes,get order(){return order},setT:t=>{dayT=t}};
 }
 try{if(!window.THREE)throw new Error('3D engine failed to load');const h=window.claude?.hot;if(h&&h.ready)h.ready(d=>boot(d||{}));else boot(h?.data??{})}
 catch(err){$('loading').textContent='Could not start the game: '+err.message}
