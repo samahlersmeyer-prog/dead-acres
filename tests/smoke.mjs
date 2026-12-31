@@ -152,6 +152,38 @@ if (want('layout')) for (const [w, h] of [[1024, 768], [1100, 700], [1366, 768],
   ok(S.errors.length === 0, 'no console errors (layout): ' + S.errors.join(' | ')); await S.ctx.close();
 });
 
+if (want('feel')) await sec('speed and feel', async () => {
+  const S = await open(browser, url); await S.go(); const { page, Q } = S;
+  await page.evaluate(() => localStorage.clear()); await S.go();
+  await page.click('#start [data-ctrl="wasd"]'); await startGame(S);
+  const hi = await Q('(()=>{renderer.info.autoReset=false;renderer.info.reset();__rr(scene,camera);const c=renderer.info.render.calls;renderer.info.autoReset=true;return c})()');
+  await page.keyboard.press('Escape'); await page.click('#pause .bset'); await page.click('#gfxpick [data-g="low"]'); await page.waitForTimeout(200);
+  ok(await Q('gfxLow&&!sun.castShadow&&renderer.getPixelRatio()===1'), 'Low graphics turns off sun shadows and extra pixels');
+  await page.click('#setclose'); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+  const lo = await Q('(()=>{renderer.info.autoReset=false;renderer.info.reset();__rr(scene,camera);const c=renderer.info.render.calls;renderer.info.autoReset=true;return c})()');
+  console.log(`  draw calls reported: high ${hi}, low ${lo}`);
+  ok(lo < hi, 'Low graphics draws less');
+  ok(await page.evaluate(() => JSON.parse(localStorage.getItem('deadacres_settings')).gfx === 'low'), 'graphics choice is remembered');
+  await Q('shake=0;hurt(player,10)');
+  ok(await Q('shake>0.1'), 'getting hit shakes the camera');
+  await Q('player.hp=20;player.hitT=0'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => document.querySelector('#vign').classList.contains('low')), 'low health pulses the red edge');
+  await Q('player.hp=100'); await page.keyboard.press('KeyQ'); await page.mouse.move(600, 300);
+  for (let i = 0; i < 2; i++) { await page.mouse.down(); await page.waitForTimeout(80); await page.mouse.up(); await page.waitForTimeout(350); }
+  await page.keyboard.press('KeyR'); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => document.querySelector('#xhair').classList.contains('rl') && !document.querySelector('#rlbar').classList.contains('hide')), 'reloading shows a ring and a bar');
+  await page.click('#menubar .bmute'); ok(await Q('SET.mute'), 'the Sound button mutes');
+  ok((await page.textContent('#menubar .bmute')).includes('Sound off'), 'and says so');
+  await page.click('#menubar .bmute');
+  await page.keyboard.press('Tab'); await page.waitForTimeout(400); await S.shot('panel_inv');
+  ok(S.errors.length === 0, 'no console errors (feel): ' + S.errors.join(' | ')); await S.ctx.close();
+  const R2 = await open(browser, url, { reducedMotion: true }); await R2.go(); await R2.page.evaluate(() => localStorage.clear()); await R2.go(); await startGame(R2);
+  ok(await R2.Q('RM.matches'), 'reduced motion is detected');
+  await R2.Q('hurt(player,10)'); await R2.page.waitForTimeout(300);
+  ok(await R2.Q('Math.abs(camera.position.x-(camTarget.x+Math.sin(camYaw)*Math.cos(camPitch)*camDist))<1e-6'), 'reduced motion: no camera shake');
+  ok(R2.errors.length === 0, 'no console errors (reduced motion): ' + R2.errors.join(' | ')); await R2.ctx.close();
+});
+
 await browser.close(); srv.close();
 console.log(`\n${passed} checks passed, ${fails.length} failed`);
 if (fails.length) { console.log(fails.map(f => ' - ' + f).join('\n')); process.exit(1); }
