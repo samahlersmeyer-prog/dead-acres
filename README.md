@@ -22,6 +22,13 @@ A cozy-looking 3D zombie survival and base-building game that runs in the browse
   - *Feel:* pressed states on every button, panels dim what is behind them, the camera kicks when you are hit, the health bar eases, low health pulses, reloading has a sound and a ring at the crosshair, bullets tick when they land, a Sound on/off button. Shake and hit stop respect reduced motion.
   - *Replay:* Cozy / Classic / Nightmare and Quick / Standard when you start (the sliders are still there under Custom). Cozy has no permadeath: you wake at camp without your bag. Roll a new world or share one with `?seed=1234`; the save remembers its world. Sleep until dawn on a quiet sealed night (Z). An end-of-run card with count-up stats, Play again / New world, and a result line to copy. The Tank is announced two days ahead. Arena keeps your best finish per district and arena.
   - *Link preview:* favicon and a share image (`og.png`, rendered from the game by `tests/make-og.mjs`).
+- **Round two (Dec 30):**
+  - *Today's world:* the date is the seed, so everyone who plays today gets the same map with no server. Classic + Standard runs count for your best of the day, and the result line says which daily it was.
+  - *Quick arena match:* one click from the title into a random district and arena.
+  - *Your names:* Settings takes your name and a list of names (family, friends) that are used first for survivors and arena tributes.
+  - *A choice every morning:* from day 2, pick one of two: supply drop, distress call, fog day, blood moon or a quiet morning.
+  - *Two-sided hordes:* from day 5 the same number of zombies arrive from two directions.
+  - *Title art:* `title.jpg` (made with Gemini) sits on the title card and behind the share image. The game still runs without it.
 
 ## Tests (dev only)
 `tests/` is never loaded by players. `cd tests && npm i && npm test` plays both modes and all three arenas in headless Chromium and fails on any console error or overlapping HUD panel. `npm run seeds` checks that 200 random worlds each have a reachable police station, hardware store and clinic.

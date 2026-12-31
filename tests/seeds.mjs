@@ -10,7 +10,8 @@ const check = `(()=>{const cp=campC(),s=idx(cellOf(cp.x)+2,cellOf(cp.z)+2),seen=
  out.houses=buildings.filter(b=>b.search&&Math.hypot(b.door.x-cp.x,b.door.z-cp.z)<ZONES[0]).length;out.trees=nodes.filter(n=>n.t==='tree'&&Math.hypot(n.x-cp.x,n.z-cp.z)<40).length;return JSON.stringify(out)})()`;
 let bad = 0; const dist = [];
 for (let i = 0; i < N; i++) {
-  const seed = i === 0 ? 20261217 : 1000 + ((i * 7919) % 9000);
+  const day = new Date(Date.now() + (i >> 2) * 864e5), daily = day.getFullYear() * 10000 + (day.getMonth() + 1) * 100 + day.getDate();
+  const seed = i === 0 ? 20261217 : i % 4 === 1 ? daily : 1000 + ((i * 7919) % 9000);
   await S.go('&seed=' + seed);
   const r = JSON.parse(await Q(check));
   const fail = ['police', 'hardware', 'clinic'].filter(t => !r[t].reach);

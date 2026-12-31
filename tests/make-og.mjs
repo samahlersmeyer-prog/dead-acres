@@ -1,14 +1,12 @@
-// Dev-only: node make-og.mjs — renders ../og.png (the link preview image) from the game's own title-screen world.
-import { serve, launch, open } from './lib.mjs';
+// Dev-only: node make-og.mjs — builds ../og.png (the link preview) from ../title.jpg (key art made with Gemini) plus the title.
+import { launch } from './lib.mjs';
 import fs from 'node:fs';
-const font = fs.readFileSync(new URL('./node_modules/@fontsource/fredoka/files/fredoka-latin-700-normal.woff2', import.meta.url)).toString('base64');
-const { srv, url } = await serve(); const browser = await launch();
-const S = await open(browser, url, { viewport: { width: 1200, height: 630 } }); await S.go('&seed=20261217');
-await S.page.addStyleTag({ content: `@font-face{font-family:OGF;src:url(data:font/woff2;base64,${font})}
-#start{display:none!important}
-#og{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:0 0 54px 64px;background:linear-gradient(180deg,rgba(10,20,8,0) 35%,rgba(10,16,6,.82));font-family:OGF,sans-serif;color:#fbecc6}
-#og b{font-size:132px;line-height:1;letter-spacing:2px;text-shadow:0 6px 0 #6b2d12,0 0 40px rgba(0,0,0,.6)}#og span{font-size:36px;margin-top:10px;text-shadow:0 2px 0 #3b2210}` });
-await S.page.evaluate(() => { const d = document.createElement('div'); d.id = 'og'; d.innerHTML = '<b>Dead Acres</b><span>Scavenge by day. Hold the walls by night.</span>'; document.body.appendChild(d); });
-await S.Q('SET.gfx="high";applyGfx(false);dayT=.5;camDist=30;fast(0)'); await S.page.waitForTimeout(2500);
-await S.page.screenshot({ path: new URL('../og.png', import.meta.url).pathname });
-await browser.close(); srv.close(); console.log('wrote og.png');
+const b64 = p => fs.readFileSync(new URL(p, import.meta.url)).toString('base64');
+const browser = await launch(); const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
+await page.setContent(`<style>@font-face{font-family:OGF;src:url(data:font/woff2;base64,${b64('./node_modules/@fontsource/fredoka/files/fredoka-latin-700-normal.woff2')})}
+body{margin:0;width:1200px;height:630px;background:url(data:image/jpeg;base64,${b64('../title.jpg')}) 50% 40%/cover;font-family:OGF,sans-serif;color:#fbecc6}
+div{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:0 0 46px 60px;background:linear-gradient(180deg,rgba(10,14,6,0) 40%,rgba(8,10,4,.86))}
+b{font-size:128px;line-height:1;letter-spacing:2px;text-shadow:0 6px 0 #6b2d12,0 0 40px rgba(0,0,0,.7)}span{font-size:35px;margin-top:8px;text-shadow:0 2px 0 #3b2210}</style>
+<div><b>Dead Acres</b><span>Scavenge by day. Hold the walls by night.</span></div>`);
+await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(300);
+await page.screenshot({ path: new URL('../og.png', import.meta.url).pathname }); await browser.close(); console.log('wrote og.png');

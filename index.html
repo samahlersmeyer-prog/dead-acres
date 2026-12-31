@@ -255,10 +255,12 @@ button:disabled{opacity:.45;cursor:default}
 #loading{font-size:14px;opacity:.8}
 </style>
 <div id="start"><div class="panel card">
+  <img id="keyart" src="title.jpg" width="1280" height="720" alt="" onerror="this.remove()">
   <h1>Dead Acres</h1>
 
   <p>It has been three months since the city fell. The farms have gone to seed, the houses are picked over and boarded up, and every night the dead come back out. Scavenge what's left by day, fortify by dusk and hold on until morning. Gunfire draws them to you.</p>
-  <div class="btns" id="startbtns"><button id="bcont" class="hide primary">Continue</button><button id="bnew" disabled>New game</button><button id="barena" disabled>Arena</button><button class="bset">Settings</button></div>
+  <div class="btns" id="startbtns"><button id="bcont" class="hide primary">Continue</button><button id="bnew" disabled>New game</button><button class="bset">Settings</button></div>
+  <div class="btns sub" id="startsub"><button id="bquick" disabled>Quick arena match<small>about 12 min</small></button><button id="barena" disabled>Arena</button><button id="bdaily" disabled>Today's world<small id="dailys">same map for everyone</small></button></div>
   <p id="recline"></p>
   <div id="newconf" class="hide">
    <div class="pick" id="modepick"><span>Mode</span><button data-mode="cozy"><b>Cozy</b><small>Wake up at camp instead of dying</small></button><button data-mode="classic"><b>Classic</b><small>One life</small></button><button data-mode="nightmare"><b>Nightmare</b><small>Harder hits, bigger hordes</small></button><button data-mode="custom" class="hide"><b>Custom</b><small>Your sliders in Settings</small></button></div>
@@ -301,6 +303,8 @@ button:disabled{opacity:.45;cursor:default}
 <label for="s_nightMin">Night length on day 1 <b id="v_nightMin"></b><input type="range" id="s_nightMin" min="1" max="6" step=".5"></label>
 <label for="s_transMin">Dusk and dawn length <b id="v_transMin"></b><input type="range" id="s_transMin" min=".5" max="3" step=".5"></label>
 </details>
+<label for="s_me">Your name<input type="text" id="s_me" maxlength="14" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Shown on your results"></label>
+<label for="s_names">Names for survivors and tributes<input type="text" id="s_names" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Max, Theo, Grandma…"><small id="namesinfo">Separate names with commas. Family and friends work well.</small></label>
 <div class="pick" id="gfxpick"><span>Graphics</span><button data-g="auto">Auto</button><button data-g="high">High</button><button data-g="low">Low (fastest)</button></div>
 <label>Sound <button class="bmute" type="button" style="float:right;min-height:32px;padding:2px 12px">Sound on</button></label>
 <label for="s_music">Music volume <b id="v_music"></b><input type="range" id="s_music" min="0" max="100" step="5"></label>
@@ -345,6 +349,12 @@ button:active:not(:disabled){transform:translateY(1px) scale(.97)}
 .linkb{background:none;border:0;text-decoration:underline;padding:4px 0;min-height:36px;font-size:14px;text-align:left}
 #fade{position:fixed;inset:0;background:#0b0705;opacity:0;pointer-events:none;transition:opacity .45s;z-index:4}#fade.on{opacity:1;transition-duration:.12s}
 #sleepb{pointer-events:auto;margin-top:6px;font-size:13px;padding:2px 10px;min-height:30px;text-shadow:none;background:#dfe4ff;border-color:#3d4f8a}.touch #sleepb{min-height:44px}.touch #sleepb .kb{display:none}
+#keyart{display:block;width:calc(100% + 56px);max-width:none;height:150px;margin:-22px -28px 14px;object-fit:cover;object-position:62% 64%;border-bottom:4px solid var(--wood);background:#1c2616}.card.setup #keyart{display:none}@media(max-height:680px){#keyart{display:none}}
+.btns.sub{margin-top:-4px}.btns.sub button{font-size:15px;padding:5px 12px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;line-height:1.15}.btns.sub small{font-size:11.5px;opacity:.75;font-weight:500}
+.sets input[type=text]{display:block;width:100%;height:40px;margin-top:4px;font:inherit;font-size:16px;padding:4px 10px;border:3px solid var(--wood);border-radius:6px;background:#fff6dc;color:var(--ink);user-select:text;-webkit-user-select:text}.sets input[type=text]:focus-visible{outline:3px solid var(--blue);outline-offset:2px}.sets label small{display:block;font-size:13px;opacity:.75;margin-top:3px}
+#tip .btns:not(:has(button:not(.hide))){display:none}#tip:has(#dawnpick){padding-bottom:4px}
+#dawnpick{flex-wrap:nowrap;align-items:stretch;margin:10px 0 16px}#dawnpick button{flex:1 1 0;padding:10px 12px;min-height:44px}#dawnpick b{font-size:18px}#dawnpick small{font-size:14px;opacity:.85;text-align:left}
+@media(max-width:600px){#dawnpick{flex-wrap:wrap}#dawnpick button{flex:1 1 100%}}
 /* bottom-right stack: threat sits above the weapon and resource row instead of floating over it */
 #br{position:absolute;right:calc(12px + env(safe-area-inset-right));bottom:12px;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 #br #threat,#br #wep{position:static}
@@ -366,16 +376,18 @@ if(!window.THREE){$('loading').innerHTML='The 3D engine did not load. Check your
 const QS=new URLSearchParams(location.search),SEED0=20261217;
 // The world is built once at page load, so a different world means a reload with ?seed=. The last world is remembered.
 const SEED=(()=>{const q=parseInt(QS.get('seed'));if(q>0)return q;try{const s=+localStorage.getItem('deadacres_seed');if(s>0)return s}catch(e){}return SEED0})();try{localStorage.setItem('deadacres_seed',SEED)}catch(e){}
-const worldName=s=>s===SEED0?"Luke's original":'World '+s,randSeed=()=>1000+Math.floor(Math.random()*9000);
+// The daily world is today's date as a seed, so everyone who plays today gets the same map with no server.
+const dailySeed=()=>{const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()},dailyLabel=s=>['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][Math.floor(s/100)%100-1]+' '+s%100,isDaily=s=>s>20000000&&s!==SEED0;
+const worldName=s=>s===SEED0?"Luke's original":s===dailySeed()?`Today's world (${dailyLabel(s)})`:isDaily(s)?`Daily world ${dailyLabel(s)}`:'World '+s,randSeed=()=>1000+Math.floor(Math.random()*9000);
 function gotoWorld(seed,go){const q=new URLSearchParams();q.set('seed',seed);if(go)q.set('go',go);if(QS.has('debug'))q.set('debug','');location.search=q.toString()}
 const CELL=2,G=220,WS=G*CELL;
-const SET={diff:1,dens:100,horde:100,dayScale:100,nightMin:2,transMin:1,ctrl:'click',music:45,sfx:70,mute:false,gfx:'auto',mode:'classic',len:'standard'};const saveSet=()=>{try{localStorage.setItem('deadacres_settings',JSON.stringify(SET))}catch(e){}};try{Object.assign(SET,JSON.parse(localStorage.getItem('deadacres_settings')||'{}'))}catch(e){}
+const SET={diff:1,dens:100,horde:100,dayScale:100,nightMin:2,transMin:1,ctrl:'click',music:45,sfx:70,mute:false,gfx:'auto',mode:'classic',len:'standard',me:'',names:[]};const saveSet=()=>{try{localStorage.setItem('deadacres_settings',JSON.stringify(SET))}catch(e){}};try{Object.assign(SET,JSON.parse(localStorage.getItem('deadacres_settings')||'{}'))}catch(e){}
 
 // A run's mode and length are fixed when it starts and travel with its save. 'custom' means the sliders decide.
 let RUN={mode:'classic',len:'standard'};const RUNMODES={cozy:{diff:0,horde:70},classic:{diff:1,horde:100},nightmare:{diff:2,horde:130}};
 function applyRun(r){RUN={mode:r.mode||'classic',len:r.len||'standard'};const M=RUNMODES[RUN.mode];if(M){SET.diff=M.diff;SET.horde=M.horde}const q=RUN.len==='quick';ZONE_DAYS[0]=q?2:3;ZONE_DAYS[1]=q?3:6}
 const modeName=()=>RUN.mode[0].toUpperCase()+RUN.mode.slice(1)+(RUN.len==='quick'?' · Quick':'');
-const REC=(()=>{const r={a:{},w:{}};try{Object.assign(r,JSON.parse(localStorage.getItem('deadacres_records')||'{}'))}catch(e){}return r})(),saveRec=()=>{try{localStorage.setItem('deadacres_records',JSON.stringify(REC))}catch(e){}};
+const REC=(()=>{const r={a:{},w:{},d:{}};try{Object.assign(r,JSON.parse(localStorage.getItem('deadacres_records')||'{}'))}catch(e){}return r})(),saveRec=()=>{try{localStorage.setItem('deadacres_records',JSON.stringify(REC))}catch(e){}};
 const SEGS=[[0,.55,'day'],[.55,.62,'trans'],[.62,.93,'night'],[.93,1,'trans']];
 function nightSec(){const cap=Math.max(5,SET.nightMin);return Math.min(cap,SET.nightMin+.5*(Math.max(1,day)-1))*60}
 function dayMinutes(){return(day<ZONE_DAYS[0]?5:day<ZONE_DAYS[1]?6:7)*SET.dayScale/100}
@@ -476,6 +488,9 @@ const ZT={walker:{hp:60,spd:2.2,dspd:.7,dmg:10,r:.45,sc:1,skin:0x8fae74,wall:1},
  screamer:{hp:45,spd:3.2,dspd:.9,dmg:6,r:.4,sc:.95,skin:0xcfcba2,wall:.5},armored:{hp:140,spd:1.9,dspd:.6,dmg:14,r:.5,sc:1.08,skin:0x7f9a6a,wall:1.2,arm:.6},tank:{hp:1500,spd:1.6,dspd:1,dmg:40,r:.95,sc:2.6,skin:0x56684a,wall:6,arm:.2},wolf:{hp:36,spd:5.6,dspd:2.4,dmg:7,r:.5,sc:1,skin:0x5a5a62,wall:.5,beast:1,aggro:18,cd:1,mut:1},monkey:{hp:25,spd:6.2,dspd:2.6,dmg:5,r:.38,sc:.75,skin:0x6b4a2a,wall:.5,aggro:20,cd:.7,mut:1},jacker:{hp:22,spd:4.6,dspd:1.6,dmg:4,r:.9,sc:1,skin:0xffc21a,wall:0,swarm:1,aggro:15,cd:.45,venom:1,mut:1},bloater:{hp:90,spd:1.6,dspd:.45,dmg:12,r:.62,sc:1.2,skin:0xa9b85a,wall:1.4,boom:1}};
 const NAMES=['Maya','Hank','Rosa','Eli','June','Otis','Priya','Walt','Nadia','Gus','Ivy','Theo','Bea','Cal','Lena','Moe','Ruth','Abe','Dot','Finn','Wren','Jace','Tess','Rory','Mila','Boone','Cora','Dex','Hazel','Kip','Opal','Reed'];
 
+// names the player typed in Settings, shuffled, used before the built-in list for survivors and tributes
+const cleanName=s=>String(s).replace(/[^\p{L}\p{N} '.-]/gu,'').trim().slice(0,14);
+function myNames(){const a=(SET.names||[]).slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const SKINS=[0xf2c9a0,0xe0a87a,0xb97a52,0x8a5634,0xf6d7b8],HAIRS=[0x3b2414,0x6b3e1f,0xd9a54a,0x1e1a18,0xa63e22,0x8a8a8a],SHIRTS=[0x4a8fd6,0xd6694a,0x6aa84f,0xe0b84a,0x8a5fb8,0x3fa39a,0xd65a8a],PANTS=[0x3a4a6a,0x5a4632,0x2e2e36,0x4a5a3a];
 
 /* ================= THREE SETUP ================= */
@@ -1016,7 +1031,7 @@ function removeZombie(z){scene.remove(z.h.g);z.h.g.traverse(o=>{if(o.isSprite){o
 function damageZombie(z,d,kx,kz,src){if(z.dead||z.gone)return;if(src==='p'&&friendly(z))return;const ar=z.T.arm||0;z.hp-=d*(1-ar);z.flash=Math.max(z.flash,.12);const kb=z.boss?.03:z.T.mut&&src==='p'?.5:.25;z.x+=kx*kb;z.z+=kz*kb;if(z.T.mut&&src==='p'&&!(z.wind>0))z.stun=.15;burst(z.x,1.2*z.T.sc,z.z,ar>=.5?0xd8d8d8:0x8a1a12,4,3.5);if(src==='p'&&d>=1)dmgNum(z.x,z.z,Math.round(d),z.hp<=0);
 
  if(src==='p'&&z.state!=='chase'){z.state='chase';z.tgt=player}
- if(z.hp<=0){z.dead=1.4;kills++;killBy[z.type]=(killBy[z.type]||0)+1;sfx('hit');if(src==='p'){hitStop=.06;if(z.T.mut){sfx('yelp');burst(z.x,1,z.z,0xffe08a,12,6,.16)}}if(z.trib){tribDown(z,src);return}if(z.T.mut&&arena){dropLoot(z.x,z.z,['food',1]);if(src==='p')arenaGain('mut')}if(z.T.boom)explode(z);if(z.boss){banner('The Tank is down!');msg('You brought down The Tank! It dropped a pile of supplies.','#b8f0a0');for(const it of[['p9',25+bossWeek()*10],['scrap',15+bossWeek()*5],['stone',10],['medkit',1+Math.floor(bossWeek()/2)],R()<.5?['suppressor',0]:['armyhelm',0]])dropLoot(z.x+(R()-.5)*4,z.z+(R()-.5)*4,it)}if(R()<.09){const it=pick([['p9',rint(2,6)],['scrap',rint(1,2)],['cloth',rint(1,2)],['food',1],['p9',rint(2,4)]]);dropLoot(z.x,z.z,it)}}}
+ if(z.hp<=0){z.dead=1.4;kills++;killBy[z.type]=(killBy[z.type]||0)+1;if(dayEv==='moon'&&!arena&&isNight()&&R()<.35)dropLoot(z.x,z.z,pick([['p9',4],['scrap',2],['food',1],['cloth',1]]));sfx('hit');if(src==='p'){hitStop=.06;if(z.T.mut){sfx('yelp');burst(z.x,1,z.z,0xffe08a,12,6,.16)}}if(z.trib){tribDown(z,src);return}if(z.T.mut&&arena){dropLoot(z.x,z.z,['food',1]);if(src==='p')arenaGain('mut')}if(z.T.boom)explode(z);if(z.boss){banner('The Tank is down!');msg('You brought down The Tank! It dropped a pile of supplies.','#b8f0a0');for(const it of[['p9',25+bossWeek()*10],['scrap',15+bossWeek()*5],['stone',10],['medkit',1+Math.floor(bossWeek()/2)],R()<.5?['suppressor',0]:['armyhelm',0]])dropLoot(z.x+(R()-.5)*4,z.z+(R()-.5)*4,it)}if(R()<.09){const it=pick([['p9',rint(2,6)],['scrap',rint(1,2)],['cloth',rint(1,2)],['food',1],['p9',rint(2,4)]]);dropLoot(z.x,z.z,it)}}}
 // bloaters burst on death: hurts everything close, so kill them from range
 function explode(z){const x=z.x,zz=z.z,RAD=3.6,dm=DIFF[SET.diff].dmg;z.h.g.visible=false;z.dead=.05;
  burst(x,1.2,zz,0x9bc24a,26,9,.24);burst(x,1,zz,0x5a6a2a,14,6,.18);sfx('boom');shake=Math.max(shake,.55);muzzle.position.set(x,2,zz);muzzle.intensity=5;
@@ -1026,7 +1041,7 @@ function explode(z){const x=z.x,zz=z.z,RAD=3.6,dm=DIFF[SET.diff].dmg;z.h.g.visib
  for(const st of structs.slice())if(st.t!=='camp'&&Math.hypot(st.mesh.position.x-x,st.mesh.position.z-zz)<RAD)damageStruct(st,70);
  makeNoise(x,zz,18,8)}
 
-function zAggro(){const st=gearSum(state.eq,'stealth');return(isNight()?15:7.5)*(1-st)}
+function zAggro(){const st=gearSum(state.eq,'stealth');return(isNight()?15:dayEv==='fog'&&!arena?3.75:7.5)*(1-st)}
 function updateZombies(dt){
  const night=isNight(),cp=campC(),ag=zAggro();
  for(const z of zombies){if(z.gone)continue;
@@ -1092,18 +1107,19 @@ const sRings=[];function shriek(z){z.shriekCd=10;z.scream=1.1;sfx('scream');cons
  let pulled=0;for(const o of zombies){if(o===z||o.dead||o.gone||o.boss)continue;if(Math.hypot(o.x-z.x,o.z-z.z)<45){if(z.tgt&&!z.tgt.dead){o.state='chase';o.tgt=z.tgt;o.cool=0}else{o.state='inv';o.ix=z.x;o.iz=z.z}pulled++}}
  if(dist(z,player)<60&&(!shriek.t||elapsed-shriek.t>6)){shriek.t=elapsed;msg(`A screamer shrieked! ${pulled} zombies heard it.`,'#ff9a8a')}if(isNight()&&camp){const cp=campC();if(Math.hypot(z.x-cp.x,z.z-cp.z)<60)makeNoise(z.x,z.z,1,20)}}
 function updateRings(dt){for(let i=sRings.length-1;i>=0;i--){const o=sRings[i];o.t+=dt;const k=1+o.t*40;o.r.scale.set(k,k,k);o.r.material.opacity=Math.max(0,.8-o.t*.8);if(o.t>1){scene.remove(o.r);o.r.geometry.dispose();o.r.material.dispose();sRings.splice(i,1)}}}
-function spawnHorde(why){const cp=campC();const a=R()*6.28;const n=Math.round(Math.min(70,6+day*3+(why==='noise'?4:0))*(why==='final'?1.5:1)*SET.horde/100);const hx=cp.x+Math.sin(a)*72,hz=cp.z+Math.cos(a)*72;let made=0;
- for(let k=0;k<n*6&&made<n;k++){const x=hx+(R()-.5)*18,z=hz+(R()-.5)*18,cx=cellOf(x),cz=cellOf(z);if(!inG(cx,cz)||block[idx(cx,cz)])continue;const type=pickType('horde');spawnZombie(x,z,type,true);made++}
+function spawnHorde(why){const cp=campC();const a=R()*6.28;const n=Math.round(Math.min(70,6+day*3+(why==='noise'?4:0))*(why==='final'||dayEv==='moon'?1.5:1)*SET.horde/100);const hx=cp.x+Math.sin(a)*72,hz=cp.z+Math.cos(a)*72;let made=0;
+ const two=day>=5&&why!=='noise',a2=a+Math.PI*(.75+R()*.5),hx2=cp.x+Math.sin(a2)*72,hz2=cp.z+Math.cos(a2)*72,dirOf=(X,Z)=>DIRS[((Math.round(Math.atan2(X-cp.x,-(Z-cp.z))/(Math.PI/4))%8)+8)%8];
+ for(let k=0;k<n*6&&made<n;k++){const s2=two&&k%2,x=(s2?hx2:hx)+(R()-.5)*18,z=(s2?hz2:hz)+(R()-.5)*18,cx=cellOf(x),cz=cellOf(z);if(!inG(cx,cz)||block[idx(cx,cz)])continue;const type=pickType('horde');spawnZombie(x,z,type,true);made++}
 
  const ang=Math.atan2(hx-cp.x,-(hz-cp.z));const di=DIRS[((Math.round(ang/(Math.PI/4))%8)+8)%8];
- banner(why==='noise'?`They heard you! A horde comes from the ${di}`:`A horde approaches from the ${di}!`);sfx('alarm');if(isBossNight(day)&&!bossSpawned&&why!=='noise'){const bx=hx,bz=hz;setTimeout(()=>{if(running&&!gameOver&&!bossSpawned)spawnBoss(bx,bz)},2500)}msg(`${made} zombies are heading for your camp.`,'#ff9a8a')}
+ banner(why==='noise'?`They heard you! A horde comes from the ${di}`:two&&dirOf(hx2,hz2)!==di?`Hordes from the ${di} and the ${dirOf(hx2,hz2)}!`:`A horde approaches from the ${di}!`);sfx('alarm');if(isBossNight(day)&&!bossSpawned&&why!=='noise'){const bx=hx,bz=hz;setTimeout(()=>{if(running&&!gameOver&&!bossSpawned)spawnBoss(bx,bz)},2500)}msg(`${made} zombies are heading for your camp.`,'#ff9a8a')}
 function hordeLeft(){let n=0;for(const z of zombies)if(z.horde&&!z.dead&&!z.gone)n++;return n}
 function campSealed(){if(!camp)return false;const seen=new Uint8Array(G*G),q=[],cx0=camp.cx+1,cz0=camp.cz+1;
  for(const c of camp.cells){const x=c%G,z=(c/G)|0;for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Z=z+dz,n=idx(X,Z);if(inG(X,Z)&&!seen[n]&&!solidZ(n)){seen[n]=1;q.push(n)}}}
  for(let i=0;i<q.length;i++){const c=q[i],x=c%G,z=(c/G)|0;if(Math.hypot(x-cx0,z-cz0)>22||q.length>3000)return false;
   for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Z=z+dz;if(!inG(X,Z))return false;const n=idx(X,Z);if(!seen[n]&&!solidZ(n)){seen[n]=1;q.push(n)}}}return true}
 function riskCalc(){if(!camp)return[0,0];const cp=campC();let near=0;for(const z of zombies)if(!z.dead&&!z.gone&&Math.hypot(z.x-cp.x,z.z-cp.z)<70)near++;const torches=structs.filter(s=>s.t==='torch').length;
- let r=.06+day*.035+near*.03+torches*.012+Math.min(.1,structs.length*.003);if(day===1)r*=.5;r*=DIFF[SET.diff].risk;return[clamp(r,0,.9),near]}
+ let r=.06+day*.035+near*.03+torches*.012+Math.min(.1,structs.length*.003);if(day===1)r*=.5;r*=DIFF[SET.diff].risk;if(dayEv==='rest')r*=.5;return[clamp(r,0,.9),near]}
 function popManage(){if(arena){arenaPop();return}const night=isNight();let near=0;for(const z of zombies)if(!z.gone&&!z.horde&&dist(z,player)<95)near++;
  const inCity=Math.hypot(cellOf(player.x)-CITY.x,cellOf(player.z)-CITY.z)<60;let target=Math.round((night?Math.min(60,22+day*3):(inCity?24:12))*SET.dens/100);
  const cp=campC();
@@ -1165,7 +1181,7 @@ function finishReload(){const w=state.eq.gun;if(!w)return;sfx('rl2');const d=ITE
 
 /* ================= NPCS ================= */
 function newNPC(x,z,rec,data={}){const look=data.look||{skin:pick(SKINS),shirt:pick(SHIRTS),pants:pick(PANTS),hair:pick(HAIRS),shoe:0x3a2a1e};const h=makeHuman({...look,own:true});scene.add(h.g);
- const used=new Set(npcs.map(n=>n.name));const name=data.name||NAMES.find(n=>!used.has(n)&&R()<.4)||NAMES.find(n=>!used.has(n))||'Sam';
+ const used=new Set(npcs.map(n=>n.name));const name=data.name||myNames().find(n=>!used.has(n))||NAMES.find(n=>!used.has(n)&&R()<.4)||NAMES.find(n=>!used.has(n))||'Sam';
  const n={id:++uid,name,x,z,hp:data.hp??80,job:data.job||'idle',rec,h,look,cd:0,wt:0,tx:x,tz:z,away:!!data.away,dead:false,hitT:0,onTower:false,tower:null,seen:false,scav:data.scav||null,eq:data.eq||{melee:null,gun:null,head:null,body:null,outfit:null,feet:null},lastHit:-99,gcd:0,sup:!!data.sup};
  dressNPC(n);setLabel(n);npcs.push(n);if(n.away)h.g.visible=false;return n}
 const labelTex={};
@@ -1364,9 +1380,11 @@ function updateLight(){const f=dayFactor(dayT),sky=skyAt(dayT);scene.background=
  lantern.intensity=(1-f)*1.9;lantern.distance=24;lantern.position.set(player.x,3.2,player.z);
  const cp=campC();fireLight.position.set(cp.x+1.1,2,cp.z+1.1);fireLight.intensity=.4+(1-f)*1.4+Math.sin(elapsed*13)*.08;
  if(SNOW){scene.background.lerp(new THREE.Color(f>.5?0xdfe8f2:0x1a2236),.6);scene.fog.color.copy(scene.background);scene.fog.near=lerp(14,40,f);scene.fog.far=lerp(60,120,f)}
+ if(dayEv==='fog'&&!arena&&f>0){scene.fog.color.lerp(tmpC.setHex(0xc9d2d6),.7*f);scene.background=scene.fog.color;scene.fog.near=lerp(55,8,f);scene.fog.far=lerp(165,52,f)}else if(!SNOW&&!arena){scene.fog.near=55;scene.fog.far=165}
  muzzle.intensity=Math.max(0,muzzle.intensity-.4)}
 function advanceTime(dt){const prev=dayT;dayT+=dt*rateAt(dayT);
- if(prev<.55&&dayT>=.55){saveGame('quiet');const[r]=riskCalc();hordeTonight=R()<r||isBossNight(day);bossSpawned=false;if(isBossNight(day)){banner('Boss night: something huge is coming');msg(`Boss night! The Tank${bossWeek()>1?` (week ${bossWeek()})`:''} arrives with tonight's horde. Prepare your walls and turrets.`,'#ff9a8a')}msg(hordeTonight?'Dusk is falling. Something big is moving out there. Get behind your walls.':'Dusk is falling. Get back behind your walls.','#ffd0a0');banner(hordeTonight?'A horde is coming tonight':'Night is coming');for(const n of npcs)if(n.scav&&n.away){n.away=false;n.h.g.visible=true;n.scav.phase='back';n.x=n.scav.x;n.z=n.scav.z;if(R()<.08){npcDie(n);msg(`${n.name} never came back from scavenging...`,'#ff9a8a')}}}
+ if(dawnAt>0&&elapsed>=dawnAt){dawnAt=-1;dawnChoice()}if(evMark&&(Math.hypot(player.x-evMark.x,player.z-evMark.z)<4||(evMark.npc&&(evMark.npc.rec||evMark.npc.dead))||dayT>=.58))setMark(null);
+ if(prev<.55&&dayT>=.55){saveGame('quiet');const[r]=riskCalc();hordeTonight=R()<r||isBossNight(day)||dayEv==='moon';bossSpawned=false;if(isBossNight(day)){banner('Boss night: something huge is coming');msg(`Boss night! The Tank${bossWeek()>1?` (week ${bossWeek()})`:''} arrives with tonight's horde. Prepare your walls and turrets.`,'#ff9a8a')}msg(hordeTonight?'Dusk is falling. Something big is moving out there. Get behind your walls.':'Dusk is falling. Get back behind your walls.','#ffd0a0');banner(hordeTonight?'A horde is coming tonight':'Night is coming');for(const n of npcs)if(n.scav&&n.away){n.away=false;n.h.g.visible=true;n.scav.phase='back';n.x=n.scav.x;n.z=n.scav.z;if(R()<.08){npcDie(n);msg(`${n.name} never came back from scavenging...`,'#ff9a8a')}}}
  if(prev<.55&&dayT>=.55&&rescueDay===day+1){hordeTonight=true;banner('Final night. Hold out for the chopper!')}
  if(prev<.62&&dayT>=.62){noisePts=0;if(hordeTonight)hordeAt=elapsed+12+R()*55;turretWarned=false;if(rescueDay===day+1){hordeAt=elapsed+10;finalWave=elapsed+nightSec()*.5}}
  if(finalWave>0&&elapsed>=finalWave){finalWave=-1;spawnHorde('final')}
@@ -1374,7 +1392,7 @@ function advanceTime(dt){const prev=dayT;dayT+=dt*rateAt(dayT);
  if(prev<.93&&dayT>=.93){msg('Dawn is breaking.','#ffe39a');for(const z of zombies)if(z.horde&&!z.boss){z.horde=false;z.night=true;if(z.state==='horde')z.state='wander'}noisePts=0}
 
  if(dayT>=1){dayT-=1;day++;newDay()}}
-function newDay(){if(rescueDay>0&&day>=rescueDay){winGame();return}banner(`Day ${day}`);if(isBossNight(day+1))msg('The Tank comes tomorrow night. Stone walls and upgraded turrets are what hold it.','#ff9a8a');else if(isBossNight(day+2))msg('Two nights until the Tank. Start on stone walls and turrets.','#ffd0a0');const rec=recruited();
+function newDay(){if(rescueDay>0&&day>=rescueDay){winGame();return}banner(`Day ${day}`);dayEv=null;setMark(null);dawnAt=elapsed+4;if(isBossNight(day+1))msg('The Tank comes tomorrow night. Stone walls and upgraded turrets are what hold it.','#ff9a8a');else if(isBossNight(day+2))msg('Two nights until the Tank. Start on stone walls and turrets.','#ffd0a0');const rec=recruited();
  for(const n of rec){const st=n.st||{},parts=[];if(st.wood)parts.push(`+${st.wood} wood`);if(st.stone)parts.push(`+${st.stone} stone`);if(st.food)parts.push(`+${st.food} food`);if(st.scrap)parts.push(`+${st.scrap} scrap`);if(st.cloth)parts.push(`+${st.cloth} cloth`);if(st.repairs)parts.push(`${st.repairs} repairs`);if(st.built)parts.push(`built ${st.built}`);if(st.kills)parts.push(`${st.kills} kills`);if(st.trips)parts.push('scavenging trip');if(parts.length)msg(`${n.name} (${n.job}): ${parts.join(', ')}`,'#b8f0a0');n.st={}}const need=rec.length;if((res.food||0)>=need){res.food-=need;if(need)msg(`Your survivors ate ${need} food.`)}else{res.food=0;const n=pick(rec);if(n){n.dead=true;scene.remove(n.h.g);msg(`${n.name} left camp. There wasn't enough food.`,'#ff9a8a')}}
  for(const n of rec){n.warned=false}if(day%2===0)for(const nd of nodes)if(nd.t==='bush'&&nd.amt<=0){nd.amt=1;nodeVisual(nd)}
  const cp=campC();for(const n of rec)if(n.job==='scavenger'&&!n.away&&!n.dead){const a=R()*6.28;n.scav={phase:'out',x:cp.x+Math.sin(a)*38,z:cp.z+Math.cos(a)*38}}
@@ -1412,7 +1430,7 @@ $('buildbar').addEventListener('click',e=>{if(e.target.closest('[data-done]')){t
 
 /* ================= PANELS ================= */
 function openPanel(p){closePanels();uiOpen=p;$(p).classList.remove('hide');if(p==='inv')renderInv();if(p==='surv')renderSurv();if(p==='craft')renderCraft();if(p==='gifts')renderGifts();mouse.down=false}
-function closePanels(){$('mapclose').classList.add('hide');for(const p of['inv','surv','craft','tip','bigmap','gifts'])$(p).classList.add('hide');uiOpen=null;canvas.focus()}
+function closePanels(){if(dawnPending){dawnPending=false;msg('You let the morning pass.')}$('mapclose').classList.add('hide');for(const p of['inv','surv','craft','tip','bigmap','gifts'])$(p).classList.add('hide');uiOpen=null;canvas.focus()}
 function toggleMap(){if(uiOpen==='bigmap'){closePanels();return}closePanels();uiOpen='bigmap';$('bigmap').classList.remove('hide');$('mapclose').classList.remove('hide');drawMap($('bigmap'),true);mouse.down=false;for(const k in K)K[k]=false}
 $('bigmap').addEventListener('click',closePanels);
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closePanels));
@@ -1467,7 +1485,7 @@ function updateHUD(){const P=player;sealT-=.15;if(sealT<=0){sealT=1;sealed=campS
 
  const arm=(ITEMS[state.eq.head?.id]?.arm||0)+(ITEMS[state.eq.body?.id]?.arm||0);$('armt').textContent=`Armor ${Math.round(arm*100)}% · Kills ${kills} · Survivors ${recruited().length}/${capacity()}`;
  const g=tut<3?null:radioBuilt?GOALS[GOALS.length-1]:GOALS.find(g=>!g[0]());$('goal').innerHTML=tut<3?`<b>Tutorial:</b> ${tt(TUT_STEPS[tut]())}`:g?`<b>Goal:</b> ${tt(typeof g[1]==='function'?g[1]():g[1])}`:'';$('goal').classList.toggle('hide',tut>=3&&!g);$('goal').classList.toggle('tutgoal',tut<3);$('sleepb').classList.toggle('hide',!canSleep());
- const[r,near]=riskCalc();riskCache=r;$('riskl').textContent=dayT<.55?'Assault risk tonight':'Tonight';$('risk').textContent=isBossNight(day)?'BOSS':dayT<.55?Math.round(r*100)+'%':(hordeTonight||hordeLeft()?'Horde!':'Quiet so far');$('risk').style.color=isBossNight(day)?'#c9442f':'';
+ const[r,near]=riskCalc();riskCache=r;$('riskl').textContent=dayT<.55?'Assault risk tonight':'Tonight';$('risk').textContent=isBossNight(day)?'BOSS':dayT<.55?Math.round(r*100)+'%':(hordeTonight||hordeLeft()?'Horde!':'Quiet so far');$('risk').style.color=isBossNight(day)?'#c9442f':'';if(dayEv==='moon'&&dayT<.55&&!isBossNight(day)){$('risk').textContent='Blood moon';$('risk').style.color='#c9442f'}
  {const b=zombies.find(z=>z.boss&&!z.dead&&!z.gone);$('bossbar').classList.toggle('hide',!b);if(b){$('bossname').textContent=`The Tank · Week ${bossWeek()||1}`;$('bossb').style.transform=`scaleX(${clamp(b.hp/b.maxHp,0,1)})`}}$('risk').style.color=dayT>=.55&&hordeTonight?'#c9442f':'';$('nearz').textContent=near;const hl=hordeLeft();$('hrow').classList.toggle('hide',!hl);$('hcount').textContent=hl;
  $('sealt').textContent=sealed?'Sealed':'Open';$('sealt').style.color=sealed?'#2f7a1f':'#c9442f';if(camp){$('campb').style.transform=`scaleX(${clamp(camp.hp/camp.max,0,1)})`;$('campt').textContent=`Camp ${Math.max(0,Math.ceil(camp.hp))}/${camp.max}`}
 
@@ -1484,12 +1502,13 @@ function drawMap(cv,full){const x=cv.getContext('2d'),W=cv.width;x.imageSmoothin
  for(const st of structs){const[a,c]=p(st.cx*CELL,st.cz*CELL);x.fillStyle=st.t==='camp'?'#ffe066':'#ff9a3c';const w=(st.t==='camp'?2:1)*s;x.fillRect(a,c,Math.max(2,w),Math.max(2,w))}
  for(const n of npcs){if(n.dead||n.away)continue;if(!n.rec&&!n.seen&&!full)continue;const[a,c]=p(n.x,n.z);x.fillStyle=n.rec?'#b8f0a0':'#3ce06a';x.beginPath();x.arc(a,c,full?3:3.2,0,7);x.fill()}
  for(const z of zombies){if(z.dead||z.gone)continue;if(!z.horde&&dist(z,player)>55)continue;const[a,c]=p(z.x,z.z);x.fillStyle=z.trib?'#ffb43a':z.horde?'#ff2a1a':'#d9453a';x.fillRect(a-1.2,c-1.2,2.5,2.5)}
+ if(evMark){const[a,c]=p(evMark.x,evMark.z);x.fillStyle='#7fe9ff';x.strokeStyle='#0b3a44';x.lineWidth=1.5;x.beginPath();x.moveTo(a,c-6);x.lineTo(a+6,c);x.lineTo(a,c+6);x.lineTo(a-6,c);x.closePath();x.fill();x.stroke()}
  const[a,c]=p(player.x,player.z);x.save();x.translate(a,c);x.rotate(-player.face+Math.PI);x.fillStyle='#fff';x.strokeStyle='#000';x.lineWidth=1;x.beginPath();x.moveTo(0,-6);x.lineTo(4.5,5);x.lineTo(-4.5,5);x.closePath();x.fill();x.stroke();x.restore();
  if(full){x.fillStyle='#3b2210';x.font='700 15px Nunito,sans-serif';x.fillText('N',W/2-5,16);x.textAlign='right';x.fillText(touchMode?'Tap to close':'M to close',W-8,W-10);x.textAlign='left';x.fillText('City',(CITY.x+8)*s,(CITY.z-10)*s)}}
 
 /* ================= SAVE / LOAD ================= */
 const SAVE_KEY='deadacres_save_v3';
-function serialize(){return JSON.stringify({v:1,seed:SEED,run:RUN,kb:killBy,log:history.slice(-120),tut,tutNight,day,t:dayT,kills,searchedCount,p:{x:player.x,z:player.z,hp:player.hp,hunger:player.hunger,mode:player.mode},res,bag:state.bag,eq:state.eq,
+function serialize(){return JSON.stringify({v:1,seed:SEED,run:RUN,kb:killBy,ev:dayEv,log:history.slice(-120),tut,tutNight,day,t:dayT,kills,searchedCount,p:{x:player.x,z:player.z,hp:player.hp,hunger:player.hunger,mode:player.mode},res,bag:state.bag,eq:state.eq,
  st:structs.map(s=>[s.t,s.cx,s.cz,Math.round(s.hp),+s.grow.toFixed(3),s.base?1:0,s.sup?1:0,s.lv||1]),bp:blueprints.map(b=>[b.t,b.cx,b.cz]),npcs:npcs.filter(n=>!n.dead).map(n=>({name:n.name,x:+n.x.toFixed(1),z:+n.z.toFixed(1),hp:n.hp,job:n.job,rec:n.rec,look:n.look,away:n.away,scav:n.scav,eq:n.eq,sup:n.sup})),
  nd:nodes.map((n,i)=>n.amt!==n.amt0?[i,n.amt]:null).filter(Boolean),bs:buildings.filter(b=>b.searched).map(b=>b.id),pf:partFrom,rb:radioBuilt,rd:rescueDay,gl:groundLoot.filter(l=>!l.dyn&&l.taken).map(l=>l.i)})}
 let saveWarned=false,saveNote='',killBy={};
@@ -1506,9 +1525,9 @@ function clearDynamic(){for(const b of blueprints.slice())removeBlueprint(b);for
 function resetWorld(){for(const n of nodes){n.amt=n.amt0;if((n.t==='tree'||n.t==='rock'||n.t==='wreck'||n.t==='bush'||n.t==='iron'))block[n.c]=1;nodeVisual(n)}for(const b of buildings){b.searched=false;markerVisual(b)}
  lootDefs.forEach((d,i)=>{const m=lootMesh(d.it[0]);m.position.set(d.x,0,d.z);scene.add(m);groundLoot.push({x:d.x,z:d.z,it:d.it,m,i})})}
 function newGame(data){lastMode='game';applyRun(data?data.run||{mode:'custom'}:{mode:SET.mode,len:SET.len});clearArena();arena=null;logEl.innerHTML='';$('olog').classList.add('hide');closePanels();order=null;buildMode=false;rmMode=false;touchAtk=false;mouse.down=mouse.tap=false;hitFrom.length=0;document.body.classList.remove('building');$('buildbar').classList.add('hide');clearDynamic();resetWorld();state={bag:[],eq:{melee:{id:'knife'},gun:{id:'pistol',mag:12},head:null,body:null,outfit:{id:'plaid'},feet:null}};
- history=[];logEl.classList.remove('hide');res={wood:2,stone:0,scrap:3,cloth:2,food:4,p9:12,bandage:1,medkit:0,part:0};partFrom=[];radioBuilt=false;rescueDay=-1;finalWave=-1;removeChopper();tut=0;tutNight=false;tutChop=false;day=1;dayT=.08;kills=0;killBy={};noisePts=0;hordeTonight=false;hordeAt=-1;searchedCount=0;elapsed=0;bloatWarned=false;bruteWarned=false;campAlarmAt=-99;sealed=false;sealT=0;
+ history=[];logEl.classList.remove('hide');res={wood:2,stone:0,scrap:3,cloth:2,food:4,p9:12,bandage:1,medkit:0,part:0};partFrom=[];radioBuilt=false;rescueDay=-1;finalWave=-1;removeChopper();tut=0;tutNight=false;tutChop=false;day=1;dayT=.08;kills=0;killBy={};dayEv=null;setMark(null);dawnAt=-1;noisePts=0;hordeTonight=false;hordeAt=-1;searchedCount=0;elapsed=0;bloatWarned=false;bruteWarned=false;campAlarmAt=-99;sealed=false;sealT=0;
  addStruct('camp',START.x,START.z);player=newPlayer();
- if(data){history=data.log||[];tut=data.tut??3;tutNight=data.tutNight??true;day=data.day;dayT=data.t;kills=data.kills;killBy=data.kb||{};searchedCount=data.searchedCount||0;partFrom=data.pf||[];radioBuilt=!!data.rb;rescueDay=data.rd??-1;res=data.res;res.p9=(res.p9||0)+(res.shell||0)+(res.rifle||0);delete res.shell;delete res.rifle;state.bag=data.bag;state.eq=data.eq;Object.assign(player,{x:data.p.x,z:data.p.z,hp:data.p.hp,hunger:data.p.hunger,mode:data.p.mode});
+ if(data){history=data.log||[];tut=data.tut??3;tutNight=data.tutNight??true;day=data.day;dayT=data.t;kills=data.kills;killBy=data.kb||{};dayEv=data.ev||null;searchedCount=data.searchedCount||0;partFrom=data.pf||[];radioBuilt=!!data.rb;rescueDay=data.rd??-1;res=data.res;res.p9=(res.p9||0)+(res.shell||0)+(res.rifle||0);delete res.shell;delete res.rifle;state.bag=data.bag;state.eq=data.eq;Object.assign(player,{x:data.p.x,z:data.p.z,hp:data.p.hp,hunger:data.p.hunger,mode:data.p.mode});
   for(const[t,cx,cz]of data.bp||[])addBlueprint(t,cx,cz);
   for(const[t,cx,cz,hp,gr,mt,sp,lv]of data.st){if(t==='camp'){if(lv>1)setHomeLv(camp,lv);camp.hp=Math.min(hp,camp.max);continue}const base=mt?sAt[idx(cx,cz)]:null;if(mt&&!base)continue;const s=addStruct(t,cx,cz,hp,base);s.grow=gr;if(sp)supTurret(s);if(t==='turret'){setTurretLv(s,lv||4);s.hp=Math.min(hp,s.max)}if(WUP[t]&&lv>1){setWallLv(s,lv);s.hp=Math.min(hp,s.max)}if(t==='shelter'&&lv>1){setHomeLv(s,lv);s.hp=Math.min(hp,s.max)}}
   for(const n of data.npcs){const m=newNPC(n.x,n.z,n.rec,n);if(n.rec)m.seen=true}
@@ -1526,6 +1545,20 @@ function cozyWake(why){const cp=campC(),lost=state.bag.length,w=nearWalk(cellOf(
 // Sleep: skip a quiet night. Only inside sealed walls, with nothing close and no horde on the way.
 function canSleep(){if(arena||!camp||!player||dayT<.63||dayT>=.92||hordeTonight||hordeAt>0||rescueDay===day+1||!sealed||hordeLeft())return false;const cp=campC();if(Math.hypot(player.x-cp.x,player.z-cp.z)>14)return false;for(const z of zombies)if(!z.dead&&!z.gone&&Math.hypot(z.x-player.x,z.z-player.z)<18)return false;return true}
 function sleep(){if(arena)return;if(!canSleep()){msg('You can only sleep at night, inside sealed walls, with no zombies close and no horde on the way.');return}fade();dayT=.9295;noisePts=0;player.hunger=Math.max(0,player.hunger-15);sfx('pick');msg('You sleep until first light.','#b9c6ff')}
+// Each morning from day 2 offers two of these; taking one is the day's choice.
+const DAWN={airdrop:['Supply drop','A crate comes down a short walk from camp with ammo, a medkit and scrap. Fetch it before dark.'],distress:['Distress call','Someone is holed up nearby. Reach them and they will join your camp.'],fog:['Fog day','Thick fog until dusk. The dead only notice you from half as far, so it is a good day for a long trip.'],moon:['Blood moon','A bigger horde is certain tonight, but every zombie killed after dark may drop supplies.'],rest:['Quiet morning','Rest up: +30 health now, and half the usual risk of an assault tonight.']};
+let dayEv=null,evMark=null,dawnAt=-1,dawnPending=false;
+const evBeam=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,60,8,1,true),new THREE.MeshBasicMaterial({color:0x7fe9ff,transparent:true,opacity:.45,depthWrite:false,fog:false}));evBeam.position.y=30;evBeam.visible=false;scene.add(evBeam);
+function setMark(m){evMark=m;evBeam.visible=!!m;if(m)evBeam.position.set(m.x,30,m.z)}
+function dawnChoice(){if(arena||gameOver||day<2||(rescueDay>0&&day>=rescueDay))return;const ks=Object.keys(DAWN).filter(k=>(k!=='moon'||(!isBossNight(day)&&rescueDay!==day+1))&&(k!=='distress'||recruited().length<capacity()));for(let i=ks.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[ks[i],ks[j]]=[ks[j],ks[i]]}
+ tip(`Day ${day}: pick one`,`<p>Each morning brings two chances. You can only take one.</p><div class="pick" id="dawnpick">${ks.slice(0,2).map(k=>`<button data-ev="${k}"><b>${DAWN[k][0]}</b><small>${DAWN[k][1]}</small></button>`).join('')}</div>`);$('tipok').classList.add('hide');dawnPending=true}
+function applyDawn(k){dawnPending=false;closePanels();dayEv=k;const cp=campC();banner(DAWN[k][0]);
+ if(k==='airdrop'){let p=null;for(let i=0;i<60&&!p;i++){const a=R()*6.28,d=Math.min(34+R()*16,zoneR()-8),x=cp.x+Math.sin(a)*d,z=cp.z+Math.cos(a)*d,cx=cellOf(x),cz=cellOf(z);if(inG(cx,cz)&&!block[idx(cx,cz)]&&!sAt[idx(cx,cz)])p={x,z}}if(!p)p={x:cp.x+6,z:cp.z+6};dropLoot(p.x,p.z,['p9',16+day*2]);dropLoot(p.x+1.2,p.z,['medkit',1]);dropLoot(p.x,p.z+1.2,['scrap',8]);setMark({x:p.x,z:p.z});msg(`A supply crate came down to the ${dirWord(p.x,p.z)}. Look for the blue beam, or the blue mark on your map.`,'#9ff0e8')}
+ else if(k==='distress'){const n0=npcs.length;spawnSurvivor(26,90);const n=npcs[n0];if(n){n.seen=true;setMark({x:n.x,z:n.z,npc:n});msg(`A survivor is calling from the ${dirWord(n.x,n.z)}. Look for the blue beam.`,'#9ff0e8')}else{addRes('food',4);msg('The caller had already moved on, but left 4 food behind.','#9ff0e8')}}
+ else if(k==='fog')msg('Fog rolls in. Zombies will not notice you until you are close, until dusk.','#cfd8dc');
+ else if(k==='moon')msg('Blood moon tonight. A bigger horde is certain, and the dead will drop supplies after dark.','#ff9a8a');
+ else{player.hp=Math.min(maxHP(),player.hp+30);msg('A quiet morning. You feel rested (+30 health).','#b8f0a0')}sfx('pick');updateHUD()}
+$('tipb').addEventListener('click',e=>{const b=e.target.closest('[data-ev]');if(b&&dawnPending)applyDawn(b.dataset.ev)});
 function callRescue(){radioBuilt=true;rescueDay=dayT>=.5?day+2:day+1;banner('A pilot answered!');sfx('alarm');msg(`The rescue chopper lands at dawn on day ${rescueDay}. That night every zombie around will come for you. Get ready.`,'#9ff0e8')}
 function removeChopper(){if(chopper){scene.remove(chopper.g);chopper=null}}
 function winGame(){if(gameOver)return;const cp=campC(),g=new THREE.Group();part(1.8,1.5,3.6,0x2f4a2a,0,0,0,g,true);part(.5,.5,3.2,0x2f4a2a,0,.25,-3,g,true);part(1.4,.8,1.2,0x9fd3ea,0,.2,1.5,g,true);for(const x of[-.9,.9])part(.12,.12,3,0x222222,x,-1,0,g,true);const rot=new THREE.Group();rot.position.y=1;part(9,.08,.3,0x222222,0,0,0,rot,true);part(.3,.08,9,0x222222,0,0,0,rot,true);g.add(rot);g.position.set(player.x+4,40,player.z+3);scene.add(g);chopper={g,rot,t:0};
@@ -1539,12 +1572,13 @@ function countUp(el,to,pre){if(RM.matches||to<2){el.textContent=pre+to;return}co
 function showOver(){$('over').classList.remove('hide');$('otiles').querySelectorAll('b').forEach((b,i)=>{const[,v,p]=cardTiles[i];if(typeof v==='number')countUp(b,v,p||'')})}
 function endGame(why){if(arena){endArena(false,why);return}if(gameOver)return;if(RUN.mode==='cozy'&&why!=='won'){cozyWake(why);return}gameOver=true;MUS.want='title';running=false;clearSave();const won=why==='won';$('overt').textContent=won?'Rescued!':why.includes('camp')?'Camp lost':'You died';$('overs').textContent=won?`The chopper got you out on day ${day}.`:why;
  {const S=finishScore(won),kb=Object.entries(killBy).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`${n} ${k}${n===1||k==='armored'?'':'s'}`).join(', ');if(won){REC.w[RUN.mode]=(REC.w[RUN.mode]||0)+1;saveRec()}
-  runCard([['days survived',day],['zombies killed',kills],[won?'survivors rescued':'survivors alive',recruited().length],['houses searched',searchedCount],['score',S.sc]],`${S.sc>S.best?'<b class="newbest">New best score!</b>':`Best score ${S.best}`} · ${modeName()} · ${worldName(SEED)}${kb?`<br><small>Kills: ${kb}</small>`:''}`,`Dead Acres: ${won?`rescued on day ${day}`:`survived ${day} day${day>1?'s':''}`}, ${kills} kills, score ${S.sc} (${modeName()}, ${worldName(SEED)}). ${shareUrl()}`)}
+  const fair=isDaily(SEED)&&RUN.mode==='classic'&&RUN.len==='standard',db=REC.d[SEED]||0;if(fair&&S.sc>db){REC.d[SEED]=S.sc;saveRec()}const wn=isDaily(SEED)?`Daily world ${dailyLabel(SEED)}`:worldName(SEED),who=SET.me?SET.me+' · ':'';
+  runCard([['days survived',day],['zombies killed',kills],[won?'survivors rescued':'survivors alive',recruited().length],['houses searched',searchedCount],['score',S.sc]],`${who}${S.sc>S.best?'<b class="newbest">New best score!</b>':`Best score ${S.best}`} · ${modeName()} · ${wn}${fair?` · ${S.sc>db?'your best on this daily':`daily best ${db}`}`:''}${kb?`<br><small>Kills: ${kb}</small>`:''}`,`Dead Acres${SET.me?` (${SET.me})`:''}: ${won?`rescued on day ${day}`:`survived ${day} day${day>1?'s':''}`}, ${kills} kills, score ${S.sc} (${modeName()}, ${wn}). ${shareUrl()}`)}
  setTimeout(showOver,won?6500:900);$('hud').classList.add('hide');$('menubar').classList.add('hide');$('touch').classList.add('hide');touchAtk=false;$('logtab').classList.add('hide');$('logbox').classList.add('hide');buildMode=false;rmMode=false;document.body.classList.remove('building');$('buildbar').classList.add('hide')}
 
 
 /* ================= INPUT ================= */
-addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(!AC)initAudio();if(e.code==='Tab'||e.code==='Space')e.preventDefault();if(e.code==='Escape'&&!$('settings').classList.contains('hide')){$('settings').classList.add('hide');return}if(e.repeat&&e.code!=='Space')return;K[e.code]=true;if(!running)return;
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||(e.target.tagName==='INPUT'&&e.target.type==='text'&&e.code!=='Escape'))return;if(!AC)initAudio();if(e.code==='Tab'||e.code==='Space')e.preventDefault();if(e.code==='Escape'&&!$('settings').classList.contains('hide')){$('settings').classList.add('hide');return}if(e.repeat&&e.code!=='Space')return;K[e.code]=true;if(!running)return;
  if(e.code==='Escape'){if(order&&!uiOpen&&!buildMode){order=null;return}if(uiOpen)closePanels();else if(buildMode)toggleBuild();else togglePause();return}
  if(paused)return;
  if(e.code==='Tab'||e.code==='KeyI'){uiOpen==='inv'?closePanels():openPanel('inv');return}
@@ -1593,16 +1627,19 @@ $('bnewworld').onclick=()=>gotoWorld(randSeed(),lastMode==='arena'?'arena':'game
 $('bcopy').onclick=()=>{const done=()=>{$('bcopy').textContent='Copied. Paste it anywhere.'};if(navigator.clipboard)navigator.clipboard.writeText(shareTxt).then(done,()=>{$('bcopy').textContent=shareTxt});else $('bcopy').textContent=shareTxt};
 
 function renderSetup(){const d=goodSaves()[0],sel=(b,on)=>{b.classList.toggle('sel',on);b.setAttribute('aria-pressed',on)};for(const b of $('modepick').querySelectorAll('button')){sel(b,b.dataset.mode===SET.mode);if(b.dataset.mode==='custom')b.classList.toggle('hide',SET.mode!=='custom')}for(const b of $('lenpick').querySelectorAll('button'))sel(b,b.dataset.len===SET.len);
- $('worldn').textContent=worldName(SEED);$('origworld').classList.toggle('hide',SEED===SEED0);$('newconft').textContent=d?`Starting erases your saved game (day ${d.day}).`:'';$('newgo').textContent=d?'Erase save and start':'Start';$('newgo').classList.toggle('primary',!d);$('newno').classList.toggle('primary',!!d);$('newno').textContent=d?'Keep my save':'Back'}
-const newConf=on=>{$('newconf').classList.toggle('hide',!on);$('startbtns').classList.toggle('hide',on);document.querySelector('#start .card').classList.toggle('setup',on);if(on)renderSetup()};
+ $('worldn').textContent=worldName(SEED)+(SEED===dailySeed()?(SET.mode==='classic'&&SET.len==='standard'?'. Counts for today\'s best.':'. Pick Classic + Standard to count for today\'s best.'):'');$('origworld').classList.toggle('hide',SEED===SEED0);$('newconft').textContent=d?`Starting erases your saved game (day ${d.day}).`:'';$('newgo').textContent=d?'Erase save and start':'Start';$('newgo').classList.toggle('primary',!d);$('newno').classList.toggle('primary',!!d);$('newno').textContent=d?'Keep my save':'Back'}
+const newConf=on=>{$('newconf').classList.toggle('hide',!on);$('startbtns').classList.toggle('hide',on);$('startsub').classList.toggle('hide',on);document.querySelector('#start .card').classList.toggle('setup',on);if(on)renderSetup()};
 $('bnew').onclick=()=>{initAudio();newConf(true)};
 $('modepick').onclick=e=>{const b=e.target.closest('[data-mode]');if(b){SET.mode=b.dataset.mode;saveSet();renderSetup()}};$('lenpick').onclick=e=>{const b=e.target.closest('[data-len]');if(b){SET.len=b.dataset.len;saveSet();renderSetup()}};
 $('newworld').onclick=()=>gotoWorld(randSeed(),'setup');$('origworld').onclick=()=>gotoWorld(SEED0,'setup');
+// Today's world is scored as Classic + Standard so results compare fairly
+$('bdaily').onclick=()=>{initAudio();SET.mode='classic';SET.len='standard';saveSet();if(SEED===dailySeed())newConf(true);else gotoWorld(dailySeed(),'setup')};
+$('bquick').onclick=()=>{initAudio();setupD=1+Math.floor(Math.random()*12);setupMap='random';$('start').classList.add('hide');startArena()};
 $('newgo').onclick=()=>{newConf(false);clearSave();newGame(null)};$('newno').onclick=()=>newConf(false);
 // try the newest save, then the backup; never fall through to a new game without saying so
 $('bcont').onclick=()=>{initAudio();const s0=goodSaves()[0];if(s0&&(s0.seed||SEED0)!==SEED){gotoWorld(s0.seed||SEED0,'cont');return}for(const d of goodSaves()){try{newGame(d);return}catch(err){console.warn('save failed to load',err)}}toTitle();$('loading').textContent="That saved game couldn't be loaded."};
 function showStart(){MUS.want='title';newConf(false);$('start').classList.remove('hide');const d=goodSaves()[0];$('bcont').classList.toggle('hide',!d);$('bcont').textContent=d?`Continue · Day ${d.day}`:'Continue';$('bnew').classList.toggle('primary',!d);$('loading').textContent=saveNote;
- let best=0;try{best=+localStorage.getItem('deadacres_best')||0}catch(e){}const wins=Object.values(REC.w).reduce((a,b)=>a+b,0),ap=Object.keys(REC.a).length;$('recline').textContent=[best&&`Best score ${best}`,wins&&`Rescued ${wins} time${wins===1?'':'s'}`,ap&&`Arena: ${ap} of 36 played`].filter(Boolean).join(' · ')}
+ let best=0;try{best=+localStorage.getItem('deadacres_best')||0}catch(e){}const wins=Object.values(REC.w).reduce((a,b)=>a+b,0),ap=Object.keys(REC.a).length,td=REC.d[dailySeed()];$('dailys').textContent=td?`your best today: ${td}`:'same map for everyone';$('recline').textContent=[best&&`Best score ${best}`,wins&&`Rescued ${wins} time${wins===1?'':'s'}`,ap&&`Arena: ${ap} of 36 played`].filter(Boolean).join(' · ')}
 
 /* ================= EXPLORATION ZONES ================= */
 function zoneR(){if(arena)return arena.r;return day>=ZONE_DAYS[1]?Infinity:day>=ZONE_DAYS[0]?ZONES[1]:ZONES[0]}
@@ -1620,7 +1657,7 @@ const tArrow=new THREE.Mesh(new THREE.ConeGeometry(.55,1.1,4),new THREE.MeshBasi
 // keyboard wording -> touch wording when playing by touch
 function tt(s){if(typeof s!=='string')return s;if(clickMode())return s.replace(/Walk up to a tree and <b>hold Space<\/b> to chop it/g,'<b>Click a tree</b> to walk over and chop it').replace(/Walk to a tree \(follow the gold arrow\) and hold Space to chop it/g,'Click a tree (follow the gold arrow) to chop it').replace(/Move with <b>WASD<\/b>, aim with the mouse\./g,'<b>Left click</b> to walk or use things, <b>right click</b> a zombie to fight it.').replace(/Press B, pick 8 · Workbench, and click near your camp/g,'Click <b>Build</b> at the top, pick Workbench, then click near your camp').replace(/Press <b>B<\/b> to open build mode/g,'Click <b>Build</b> at the top to open build mode').replace(/Keep chopping until/g,'Click more trees until');if(!touchMode)return s;return s.replace(/\[Space\] /g,'').replace(/([Hh])old Space/g,'$1old Use').replace(/Press <b>B<\/b>/g,'Tap <b>Build</b>').replace(/Press B\b/g,'Tap Build').replace(/pick 8 · Workbench/g,'pick Workbench').replace(/Hold Shift to sprint/g,'Push the joystick all the way to sprint').replace(/Move with <b>WASD<\/b>, aim with the mouse\./g,'Move with the joystick. Attack aims at the nearest zombie for you.').replace(/ \((C|N|B|M|X|Tab)\)/g,'').replace(/with Q\b/g,'with Swap').replace(/[Cc]lick and drag/g,m=>m[0]==='C'?'Tap and drag':'tap and drag').replace(/\bclick\b/g,'tap').replace(/\bClick\b/g,'Tap')}
 const TUT_STEPS=[()=>'Walk to a tree (follow the gold arrow) and hold Space to chop it',()=>`Keep chopping until you have 8 wood (${res.wood||0}/8)`,()=>'Press B, pick 8 · Workbench, and click near your camp'];
-function tip(title,html,skip){if(gameOver)return;closePanels();$('tipt').textContent=title;$('tipb').innerHTML=tt(html);$('tip').scrollTop=0;$('tipskip').classList.toggle('hide',!skip);uiOpen='tip';$('tip').classList.remove('hide');mouse.down=false;for(const k in K)K[k]=false}
+function tip(title,html,skip){if(gameOver)return;closePanels();$('tipok').classList.remove('hide');$('tipt').textContent=title;$('tipb').innerHTML=tt(html);$('tip').scrollTop=0;$('tipskip').classList.toggle('hide',!skip);uiOpen='tip';$('tip').classList.remove('hide');mouse.down=false;for(const k in K)K[k]=false}
 $('tipok').addEventListener('click',closePanels);$('mapclose').addEventListener('click',closePanels);$('bigmap').addEventListener('click',closePanels);$('logclose').addEventListener('click',()=>{if(!$('logbox').classList.contains('hide'))toggleLog()});$('tipskip').addEventListener('click',()=>{tut=3;tutNight=true;remember('tut');remember('night');closePanels()});
 const remember=k=>{try{localStorage.setItem('deadacres_seen_'+k,'1')}catch(e){}},seen=k=>{try{return localStorage.getItem('deadacres_seen_'+k)==='1'}catch(e){return false}};const WELCOME=`<p>You've made camp on the edge of a dead town. Scavenge by day and be behind walls by nightfall.</p><ul><li>Walk up to a tree and <b>hold Space</b> to chop it. A gold arrow points to the nearest one.</li><li>Collect <b>8 wood</b>. Press <b>B</b> to open build mode, pick the <b>Workbench</b> and click near camp.</li></ul><p>Move with <b>WASD</b>, aim with the mouse. The goal under your health bar always says what to do next.</p>`;
 const WB_TEXT=`<p>Nice work. Your camp can grow now.</p><ul><li><b>Walls:</b> drag to draw a fence line. Leave a <b>gate</b> so you and your survivors can get through. Zombies can't.</li><li><b>Auto turrets</b> are unlocked. Put them on a wall or platform so they shoot over your fences. They use your ammo.</li><li><b>Craft</b> next to the workbench to turn scrap into ammo. Wrecked cars give scrap.</li><li><b>Loot:</b> gold diamonds mark houses you haven't searched. Rocks give stone.</li></ul><p>Be behind your walls before nightfall.</p>`;
@@ -1637,7 +1674,10 @@ function updateTutorial(dt){
 /* ================= MENUS & SETTINGS ================= */
 const fmMin=v=>v<1?Math.round(v*60)+' sec':(v%1?Math.floor(v)+' min 30 sec':v+' min');const SL={diff:v=>DIFF[v].n,dens:v=>v+'%',horde:v=>v+'%',music:v=>v+'%',sfx:v=>v+'%',dayScale:v=>{const f=m=>{const x=m*v/100;return x%1?x.toFixed(1):x};return`${v}% (${f(5)} / ${f(6)} / ${f(7)} min)`},nightMin:fmMin,transMin:fmMin};
 $('gfxpick').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;SET.gfx=b.dataset.g;saveSet();applyGfx(SET.gfx==='low');slowRuns=0;syncSettings()});
-function syncSettings(){for(const b of $('gfxpick').querySelectorAll('button')){b.classList.toggle('sel',b.dataset.g===SET.gfx);b.setAttribute('aria-pressed',b.dataset.g===SET.gfx)}for(const k in SL){$('s_'+k).value=SET[k];$('v_'+k).textContent=SL[k](SET[k])}}
+$('s_me').addEventListener('input',e=>{SET.me=cleanName(e.target.value);saveSet()});
+$('s_names').addEventListener('input',e=>{SET.names=[...new Set(e.target.value.split(',').map(cleanName).filter(Boolean))].slice(0,30);saveSet();$('namesinfo').textContent=SET.names.length?`${SET.names.length} name${SET.names.length===1?'':'s'} saved. They show up from your next game.`:'Separate names with commas. Family and friends work well.'});
+for(const id of['s_me','s_names'])$(id).addEventListener('keydown',e=>{if(e.code==='Enter')e.target.blur()});
+function syncSettings(){$('s_me').value=SET.me||'';if(document.activeElement!==$('s_names'))$('s_names').value=(SET.names||[]).join(', ');for(const b of $('gfxpick').querySelectorAll('button')){b.classList.toggle('sel',b.dataset.g===SET.gfx);b.setAttribute('aria-pressed',b.dataset.g===SET.gfx)}for(const k in SL){$('s_'+k).value=SET[k];$('v_'+k).textContent=SL[k](SET[k])}}
 for(const k in SL)$('s_'+k).addEventListener('input',e=>{SET[k]=+e.target.value;if(k==='diff'||k==='horde'){SET.mode='custom';if(RUN.mode!=='cozy')RUN.mode='custom'}if(k==='music'||k==='sfx')applyVol();$('v_'+k).textContent=SL[k](SET[k]);try{localStorage.setItem('deadacres_settings',JSON.stringify(SET))}catch(err){}});
 document.querySelectorAll('.bset').forEach(b=>b.addEventListener('click',()=>{syncSettings();$('settings').classList.remove('hide')}));
 document.querySelector('#settings .bmute').addEventListener('click',()=>setMute(!SET.mute));setMute(SET.mute);
@@ -1779,7 +1819,7 @@ function disposeTree(root){root.traverse(o=>{if(o.geometry&&!SHARED_GEO.has(o.ge
 function clearArena(){document.body.classList.remove('fallen');if(arena)for(const o of arena.objs){scene.remove(o);disposeTree(o)}setSnow(false);venomT=0;canvas.style.filter='';$('bcast').classList.add('hide');document.body.classList.remove('arena')}
 const aObj=o=>{scene.add(o);arena.objs.push(o);return o};
 
-function startArena(){clearArena();lastMode='arena';logEl.innerHTML='';closePanels();order=null;buildMode=false;rmMode=false;touchAtk=false;mouse.down=mouse.tap=false;hitFrom.length=0;document.body.classList.remove('building');$('buildbar').classList.add('hide');
+function startArena(){clearArena();lastMode='arena';dayEv=null;setMark(null);dawnAt=-1;logEl.innerHTML='';closePanels();order=null;buildMode=false;rmMode=false;touchAtk=false;mouse.down=mouse.tap=false;hitFrom.length=0;document.body.classList.remove('building');$('buildbar').classList.add('hide');
  const mapK=setupMap==='random'?pick(Object.keys(MAPS)):setupMap;setSnow(mapK==='tundra');
  clearDynamic();resetWorld();removeChopper();
  state={bag:[],eq:{melee:null,gun:null,head:null,body:null,outfit:{id:'plaid'},feet:null}};
@@ -1799,7 +1839,7 @@ function startArena(){clearArena();lastMode='arena';logEl.innerHTML='';closePane
  running=true;gameOver=false;paused=false;['start','over','pause'].forEach(i=>$(i).classList.add('hide'));$('hud').classList.remove('hide');$('menubar').classList.remove('hide');$('touch').classList.remove('hide');document.body.classList.add('arena');$('afeed').innerHTML='';canvas.focus();
  banner(MAPS[mapK].n);msg(`District ${setupD}. ${MAPS[mapK].d} Grab what you can, or run.`,'#ffe39a');updateHUD()}
 function spawnTrib(x,z,d){const look={skin:pick(SKINS),shirt:pick(SHIRTS),pants:pick(PANTS),hair:pick(HAIRS),shoe:0x3a2a1e};const h=makeHuman({...look,own:true});scene.add(h.g);
- const used=new Set(zombies.filter(t=>t.trib).map(t=>t.name)),name=NAMES.find(n=>!used.has(n)&&R()<.3)||NAMES.find(n=>!used.has(n))||('Tribute '+d);
+ const used=new Set(zombies.filter(t=>t.trib).map(t=>t.name)),name=myNames().find(n=>!used.has(n))||NAMES.find(n=>!used.has(n)&&R()<.3)||NAMES.find(n=>!used.has(n))||('Tribute '+d);
  const lab=textSprite(`${name} · ${d}`,'rgba(40,22,8,.8)','#fbecc6',320,56,30);lab.scale.set(3.2,.56,1);lab.position.y=2.75;h.g.add(lab);
  const career=d===1||d===2||d===4,pk=DPERK[d]||{};
  noShadowTouch(h.g);const t={x,z,type:'tribute',T:ZT.tribute,hp:100+(pk.hp||0),max:100+(pk.hp||0),h,state:'wait',r:.42,dead:0,flash:0,trib:true,name,d,career,look,eqv:{melee:pk.melee?{id:pk.melee}:null,gun:null,head:null,body:null,outfit:pk.outfit?{id:pk.outfit}:null,feet:null},ammo:0,arm:0,band:pk.band||0,cd:R()*.5,think:R()*.3,
@@ -2048,7 +2088,7 @@ function boot(hot){
  genWorld();buildStatic();for(const n of nodes)nodeVisual(n);for(const b of buildings)markerVisual(b);
  addStruct('camp',START.x,START.z);player=newPlayer();player.h.g.visible=false;dayT=.22;
  if(hot&&hot.save){lastSave=hot.save}
- $('bnew').disabled=false;$('barena').disabled=false;$('loading').textContent='';showStart();requestAnimationFrame(frame);
+ for(const b of['bnew','barena','bquick','bdaily'])$(b).disabled=false;$('loading').textContent='';showStart();requestAnimationFrame(frame);
  {const go=QS.get('go');if(go){window.history.replaceState(null,'',location.pathname+'?seed='+SEED+(QS.has('debug')?'&debug':''));if(go==='game'){clearSave();newGame(null)}else if(go==='cont')$('bcont').click();else if(go==='arena')openSetup();else if(go==='setup')newConf(true)}}
  window.claude?.hot?.snapshot?.(()=>({save:running&&!isNight()?serialize():lastSave}));
  if(/[?&]debug\b/.test(location.search))window.__dead={get state(){return{day,dayT,zombies:zombies.length,structs:structs.length,npcs:npcs.length,res,player,eq:state?.eq,look:updateLook}},newGame,addStruct,spawnHorde,spawnZombie,damageZombie,dropLoot,aim,get ui(){return uiOpen},spawnBoss,nodes,setDay:d=>{day=d},get mus(){return{mode:MUS.mode,want:MUS.want,step:MUS.step,on:MUS.on,t:AC&&AC.currentTime}},buildings,newNPC,dbg:()=>({ffP,ff,ffo,FS,inP:inFF(player),ffNext,lineBlockedZ,sAt,blk:block,dijk,G}),get kills(){return kills},camera,nodes,get order(){return order},setT:t=>{dayT=t},ev:s=>eval(s)};
