@@ -62,7 +62,7 @@ if (want('night')) await sec('night horde, death and win', async () => {
   const S = await open(browser, url); await S.go(); const { page, Q } = S;
   await page.evaluate(() => localStorage.clear()); await S.go();
   await startGame(S);
-  await Q('day=4;dayT=.7;spawnHorde("roll")'); await page.waitForTimeout(2500);
+  await Q('zoneShown=2;tutNight=true;day=4;dayT=.7;spawnHorde("roll")'); await page.waitForTimeout(2500);
   ok((await Q('zombies.filter(z=>z.horde&&!z.dead).length')) > 5, 'a horde spawns at night');
   await Q('if(typeof RUN!=="undefined")RUN.cozy=false;player.hp=1;hurt(player,50)'); await page.waitForTimeout(1500);
   ok(await Q('gameOver'), 'the player can die');
@@ -88,6 +88,68 @@ if (want('arena')) for (const map of ['outskirts', 'clock', 'tundra']) await sec
   ok(await page.isVisible('#over'), 'arena end screen shows');
   await page.click('#bovtitle'); await page.waitForTimeout(300); ok(await page.isVisible('#start'), 'back to the title');
   ok(S.errors.length === 0, `no console errors (${map}): ` + S.errors.join(' | ')); await S.ctx.close();
+});
+
+// true when two visible elements' boxes intersect
+const overlap = (page, a, b) => page.evaluate(([a, b]) => { const A = document.querySelector(a), B = document.querySelector(b); if (!A || !B) return false; const r = A.getBoundingClientRect(), q = B.getBoundingClientRect(); if (!r.width || !q.width) return false; return r.left < q.right - 1 && q.left < r.right - 1 && r.top < q.bottom - 1 && q.top < r.bottom - 1; }, [a, b]);
+
+if (want('safety')) await sec('save safety and load failures', async () => {
+  const S = await open(browser, url); await S.go(); const { page, Q } = S;
+  await page.evaluate(() => localStorage.clear()); await S.go();
+  await startGame(S);
+  await Q('res.wood=77'); await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+  ok((await page.textContent('#bquit')).includes('Save and quit'), 'pause offers Save and quit by day');
+  await page.click('#bquit'); await page.waitForTimeout(300);
+  ok((await page.textContent('#bcont')).includes('Day 1'), 'Continue names the saved day');
+  ok(await page.evaluate(() => document.querySelector('#bcont').classList.contains('primary')), 'Continue is the primary button');
+  await page.click('#bnew'); await page.waitForTimeout(200);
+  ok(await page.isVisible('#newconf'), 'New game asks before erasing a save');
+  ok(!(await Q('running')), 'New game did not start yet');
+  await page.click('#newno'); await page.waitForTimeout(150);
+  ok(!!(await page.evaluate(() => localStorage.getItem('deadacres_save_v3'))), 'Keep my save keeps the save');
+  await page.click('#bcont'); await page.waitForTimeout(400);
+  ok((await Q('res.wood')) === 77, 'quit saved the game');
+  // a save made later keeps the earlier one as a backup; a damaged latest save falls back to it
+  await Q('res.wood=88;saveGame("quiet")');
+  ok(!!(await page.evaluate(() => localStorage.getItem('deadacres_save_v3_bak'))), 'the previous save is kept as a backup');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(150); await Q('res.wood=77;toTitle()'); // leave the game so the reload below does not autosave over the damaged file
+  await page.evaluate(() => localStorage.setItem('deadacres_save_v3', '{"v":1,"day":3,'));
+  await S.go(); ok((await page.textContent('#loading')).includes('damaged'), 'a damaged save is reported');
+  await page.click('#bcont'); await page.waitForTimeout(400);
+  ok((await Q('running&&res.wood')) === 77, 'the backup save loads');
+  await Q('toTitle()');
+  await page.evaluate(() => { localStorage.setItem('deadacres_save_v3', 'garbage'); localStorage.setItem('deadacres_save_v3_bak', '{"v":99}'); });
+  await S.go(); ok((await page.textContent('#loading')).includes("couldn't be read"), 'an unreadable save says so');
+  ok(!(await page.isVisible('#bcont')), 'no Continue for an unreadable save');
+  // dusk autosave
+  await page.evaluate(() => localStorage.clear()); await S.go(); await startGame(S);
+  await Q('dayT=.549'); await page.waitForTimeout(1500);
+  ok(!!(await page.evaluate(() => localStorage.getItem('deadacres_save_v3'))), 'the game saves itself at dusk');
+  ok(S.errors.length === 0, 'no console errors (safety): ' + S.errors.join(' | ')); await S.ctx.close();
+  const N = await open(browser, url, { noThree: true }); await N.go(); await N.page.waitForTimeout(800);
+  ok((await N.page.textContent('#loading')).includes('did not load'), 'a failed engine download explains itself');
+  ok(await N.page.isVisible('#loading button'), 'and offers Try again'); await N.ctx.close();
+});
+
+if (want('layout')) for (const [w, h] of [[1024, 768], [1100, 700], [1366, 768], [1920, 1080]]) await sec(`layout ${w}x${h}`, async () => {
+  const S = await open(browser, url, { viewport: { width: w, height: h } }); await S.go(); const { page, Q } = S;
+  await page.evaluate(() => localStorage.clear()); await S.go();
+  for (const ctrl of ['wasd', 'click']) {
+    await page.click(`#start [data-ctrl="${ctrl}"]`); await page.click('#howto summary'); await page.waitForTimeout(100);
+    ok((await page.evaluate(() => [...document.querySelectorAll('#howto .keys')].filter(e => getComputedStyle(e).display !== 'none').length)) === 1, `title shows one control list (${ctrl})`);
+    await page.click('#howto summary');
+  }
+  ok(await page.evaluate(() => { const c = document.querySelector('#start .card'); return c.scrollHeight <= c.clientHeight + 2; }), 'title card fits without scrolling');
+  await S.shot(`title_${w}`);
+  await startGame(S); await Q('res.wood=44;res.stone=40;res.scrap=37;updateHUD()'); await page.waitForTimeout(300);
+  ok(!(await overlap(page, '#threat', '#res')), 'threat panel clear of resources');
+  ok(!(await overlap(page, '#threat', '#wbox')), 'threat panel clear of weapon box');
+  ok(!(await overlap(page, '#menubar', '#tl')) && !(await overlap(page, '#menubar', '#tr')), 'menu bar clear of the corners');
+  await S.shot(`hud_${w}`);
+  await page.keyboard.press('KeyB'); await page.waitForTimeout(400);
+  for (const o of ['#threat', '#res', '#wbox', '#hotbar', '#logtab']) ok(!(await overlap(page, '#buildbar', o)), `build bar clear of ${o}`);
+  await S.shot(`build_${w}`);
+  ok(S.errors.length === 0, 'no console errors (layout): ' + S.errors.join(' | ')); await S.ctx.close();
 });
 
 await browser.close(); srv.close();
