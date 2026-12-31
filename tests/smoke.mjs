@@ -241,6 +241,54 @@ if (want('replay')) await sec('replay: modes, worlds, sleep, run card, records',
   ok(S.errors.length === 0, 'no console errors (replay): ' + S.errors.join(' | ')); await S.ctx.close();
 });
 
+if (want('round2')) await sec('daily world, quick match, names, morning choice, two-sided hordes', async () => {
+  const S = await open(browser, url); await S.go(); const { page, Q } = S;
+  await page.evaluate(() => localStorage.clear()); await S.go('&seed=20261217');
+  await S.shot('title2');
+  // names
+  await page.click('#start .bset'); await page.fill('#s_me', 'Sam<b>'); await page.fill('#s_names', 'Max, Theo, <img>Junie, Louie, Josie, Max');
+  ok(await Q('SET.me==="Samb"&&SET.names.join()==="Max,Theo,imgJunie,Louie,Josie"'), 'names are cleaned and de-duplicated');
+  await page.fill('#s_names', 'Max, Theo, Junie, Louie, Josie'); await page.focus('#s_names'); await page.keyboard.press('KeyW'); await page.keyboard.press('KeyB');
+  ok(!(await Q('K.KeyW')), 'typing in a name box does not press game keys');
+  await page.fill('#s_names', 'Max, Theo, Junie, Louie, Josie'); await S.shot('settings2'); await page.click('#setclose');
+  // quick match uses the names
+  await page.click('#bquick'); await page.waitForTimeout(800);
+  ok(await Q('!!arena&&running&&setupD>=1&&setupD<=12'), 'Quick arena match starts in one click');
+  ok((await Q('zombies.filter(t=>t.trib&&["Max","Theo","Junie","Louie","Josie"].includes(t.name)).length')) === 5, 'your names are among the tributes');
+  await page.keyboard.press('Escape'); await page.click('#bquit'); await page.waitForTimeout(200);
+  // daily world
+  await page.click('#bdaily'); await page.waitForFunction(() => window.__dead && window.__dead.ev('SEED===dailySeed()'), null, { timeout: 60000 }); await page.waitForTimeout(300);
+  ok((await page.textContent('#worldn')).includes("Today's world"), "Today's world reloads onto the date's map and opens setup");
+  await page.click('#newgo'); await page.waitForTimeout(300); if (await page.isVisible('#tipskip')) await page.click('#tipskip');
+  ok(await Q('npcs.length>0&&npcs.every(n=>["Max","Theo","Junie","Louie","Josie"].includes(n.name))'), 'your names are used for survivors');
+  // morning choice
+  await Q('zoneShown=2;tutNight=true;day=2;dayT=.05;dawnAt=elapsed+.2'); await page.waitForTimeout(900);
+  await page.waitForSelector('#dawnpick button', { timeout: 5000 });
+  ok((await page.locator('#dawnpick button').count()) === 2 && !(await page.isVisible('#tipok')), 'the morning offers two choices');
+  await S.shot('dawn'); await page.click('#dawnpick button >> nth=0'); await page.waitForTimeout(200);
+  ok(await Q('!!dayEv&&!uiOpen'), 'picking one sets the day');
+  const loot0 = await Q('groundLoot.length'); await Q('applyDawn("airdrop")');
+  ok(await Q(`groundLoot.length===${loot0}+3&&!!evMark&&evBeam.visible`), 'supply drop lands with a beam and map mark');
+  await Q('player.x=evMark.x;player.z=evMark.z'); await page.waitForTimeout(400); ok(await Q('!evMark&&!evBeam.visible'), 'reaching it clears the mark');
+  await Q('applyDawn("distress")'); ok(await Q('!!evMark&&!!evMark.npc'), 'distress call marks a survivor');
+  await Q('applyDawn("fog")'); ok(await Q('zAggro()<4'), 'fog halves how far zombies notice you'); await page.waitForTimeout(300); ok(await Q('scene.fog.far<60'), 'fog is visible');
+  await Q('applyDawn("rest")'); const [r1] = await Q('riskCalc()'); await Q('dayEv=null'); const [r0] = await Q('riskCalc()'); ok(r1 < r0, 'quiet morning halves the assault risk');
+  await page.waitForTimeout(300); ok(await Q('scene.fog.far>150'), 'fog clears when the event ends');
+  await Q('dayEv="moon";dayT=.549'); await page.waitForTimeout(1200); ok(await Q('hordeTonight'), 'blood moon guarantees a horde');
+  // save keeps the event; two-sided hordes from day 5
+  ok(JSON.parse(await Q('serialize()')).ev === 'moon', 'the day event is saved');
+  await Q('for(const z of zombies)if(!z.gone)removeZombie(z);dayEv=null;day=6;dayT=.7;hordeAt=-1;spawnHorde("roll")');
+  const spread = await Q('(()=>{const c=campC(),a=zombies.filter(z=>z.horde&&!z.gone).map(z=>Math.atan2(z.x-c.x,z.z-c.z));let m=0;for(const x of a)for(const y of a){let d=Math.abs(x-y);if(d>Math.PI)d=2*Math.PI-d;m=Math.max(m,d)}return m})()');
+  ok(spread > 1.8, 'from day 5 the horde comes from two sides (spread ' + spread.toFixed(2) + ' rad)');
+  ok((await page.textContent('#banner')).includes(' and the '), 'the banner names both directions');
+  // daily result
+  await Q('RUN.mode="classic";player.hp=1;hurt(player,50)'); await page.waitForTimeout(1500);
+  ok((await page.textContent('#obest')).includes('Samb') && (await page.textContent('#obest')).includes('Daily world'), 'the run card shows your name and the daily world');
+  ok(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('deadacres_records')).d).length === 1), 'the daily best is recorded');
+  await page.click('#bovtitle'); ok((await page.textContent('#dailys')).includes('your best today'), "the title shows today's best");
+  ok(S.errors.length === 0, 'no console errors (round2): ' + S.errors.join(' | ')); await S.ctx.close();
+});
+
 await browser.close(); srv.close();
 console.log(`\n${passed} checks passed, ${fails.length} failed`);
 if (fails.length) { console.log(fails.map(f => ' - ' + f).join('\n')); process.exit(1); }
