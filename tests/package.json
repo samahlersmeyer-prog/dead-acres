@@ -1,0 +1,16 @@
+{
+  "name": "dead-acres-tests",
+  "private": true,
+  "type": "module",
+  "description": "Dev-only smoke test. Players never load anything in this folder.",
+  "scripts": {
+    "test": "node smoke.mjs",
+    "seeds": "node seeds.mjs 200",
+    "og": "node make-og.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0",
+    "three": "0.128.0",
+    "@fontsource/fredoka": "^5.0.0"
+  }
+}
