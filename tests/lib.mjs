@@ -40,6 +40,6 @@ export async function open(browser, base, opts = {}) {
     // software rendering is ~6 fps; stub the draw so game logic runs at full speed
     await Q('window.__rr=renderer.render.bind(renderer);window.fast=on=>{renderer.render=on?()=>{}:window.__rr};fast(1)');
   };
-  const shot = async name => { await Q('fast(0)'); await page.waitForTimeout(900); fs.mkdirSync(path.join(here, 'shots'), { recursive: true }); await page.screenshot({ path: path.join(here, 'shots', name + '.png') }); await Q('fast(1)'); };
+  const shot = async name => { await Q('window.fast||(window.__rr=renderer.render.bind(renderer),window.fast=on=>{renderer.render=on?()=>{}:window.__rr});fast(0)'); await page.waitForTimeout(900); fs.mkdirSync(path.join(here, 'shots'), { recursive: true }); await page.screenshot({ path: path.join(here, 'shots', name + '.png') }); await Q('fast(1)'); };
   return { ctx, page, errors, Q, go, shot };
 }

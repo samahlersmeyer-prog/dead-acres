@@ -15,7 +15,18 @@ A cozy-looking 3D zombie survival and base-building game that runs in the browse
 - **Balance:** turrets are quiet but use your ammo (suppressor halves it), brutes hit walls less hard, the base goal is a closed ring with a gate, Bloaters (day 3+) explode and set each other off, darker nights with a heartbeat.
 - **Fixes:** clear HUD numbers, quick clicks register, the big map pauses, tutorial remembered after the first game.
 
-Add `?debug` to the URL for the `window.__dead` test hook.
+- **Best-in-class pass (Dec 30):**
+  - *No more lost progress:* New game asks before erasing a save, the pause menu has Save and quit, the game saves itself at dusk and when the tab is hidden, the previous save is kept as a backup, and a damaged save says so instead of silently starting over. If the 3D engine fails to download there is a message with Try again (and a second CDN is tried first).
+  - *Screens that fit:* one control list on the title (under How to play), the threat panel no longer hides behind the resources panel on narrow windows, and the build bar sits at the bottom with the rest of the HUD lifted above it.
+  - *Speed:* Graphics Auto / High / Low in Settings. Low turns off sun shadows and extra pixels (about a third of the draw calls) and Auto switches to it on slow machines. Audio stops when the tab is hidden.
+  - *Feel:* pressed states on every button, panels dim what is behind them, the camera kicks when you are hit, the health bar eases, low health pulses, reloading has a sound and a ring at the crosshair, bullets tick when they land, a Sound on/off button. Shake and hit stop respect reduced motion.
+  - *Replay:* Cozy / Classic / Nightmare and Quick / Standard when you start (the sliders are still there under Custom). Cozy has no permadeath: you wake at camp without your bag. Roll a new world or share one with `?seed=1234`; the save remembers its world. Sleep until dawn on a quiet sealed night (Z). An end-of-run card with count-up stats, Play again / New world, and a result line to copy. The Tank is announced two days ahead. Arena keeps your best finish per district and arena.
+  - *Link preview:* favicon and a share image (`og.png`, rendered from the game by `tests/make-og.mjs`).
+
+## Tests (dev only)
+`tests/` is never loaded by players. `cd tests && npm i && npm test` plays both modes and all three arenas in headless Chromium and fails on any console error or overlapping HUD panel. `npm run seeds` checks that 200 random worlds each have a reachable police station, hardware store and clinic.
+
+Add `?debug` to the URL for the `window.__dead` test hook. The hook also has `ev(code)` for the tests.
 
 ## Keeping up with Luke
 This fork pulls in Luke's own updates (soundtrack, camp log, camp upgrades, wall and turret upgrades, iron and pickaxe, screamers, armored zombies and the weekly Tank boss, the apocalyptic look and his fonts) on top of the changes above. Where the two clashed, Luke's design wins in the main game (his turret levels and wall strength, his lighting), and the fork's additions stay on top.

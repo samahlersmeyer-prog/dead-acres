@@ -5,7 +5,7 @@ const browser = await launch();
 const fails = [];
 let passed = 0;
 const ok = (cond, what) => { if (cond) passed++; else { fails.push(what); console.log('  FAIL', what); } };
-const sec = async (name, fn) => { console.log('·', name); const t = Date.now(); try { await fn(); } catch (e) { fails.push(`${name}: ${e.message.split('\n')[0]}`); console.log('  FAIL', e.message.split('\n')[0]); } console.log(`  ${((Date.now() - t) / 1000).toFixed(1)}s`); };
+const sec = async (name, fn) => { console.log('·', name); const t = Date.now(); try { await fn(); } catch (e) { fails.push(`${name}: ${e.message.split('\n')[0]}`); console.log('  FAIL', e.message.split('\n').slice(0, 14).join(' // ')); } console.log(`  ${((Date.now() - t) / 1000).toFixed(1)}s`); };
 const only = process.argv[2];
 const want = n => !only || n.includes(only);
 const startGame = async (S) => { await S.page.click('#bnew'); await S.page.waitForTimeout(300); if (await S.page.isVisible('#newgo')) await S.page.click('#newgo'); await S.page.waitForTimeout(300); if (await S.page.isVisible('#tipskip')) await S.page.click('#tipskip'); else if (await S.page.isVisible('#tipok')) await S.page.click('#tipok'); await S.page.waitForTimeout(200); };
@@ -182,6 +182,63 @@ if (want('feel')) await sec('speed and feel', async () => {
   await R2.Q('hurt(player,10)'); await R2.page.waitForTimeout(300);
   ok(await R2.Q('Math.abs(camera.position.x-(camTarget.x+Math.sin(camYaw)*Math.cos(camPitch)*camDist))<1e-6'), 'reduced motion: no camera shake');
   ok(R2.errors.length === 0, 'no console errors (reduced motion): ' + R2.errors.join(' | ')); await R2.ctx.close();
+});
+
+if (want('replay')) await sec('replay: modes, worlds, sleep, run card, records', async () => {
+  const S = await open(browser, url); await S.go(); const { page, Q } = S;
+  await page.evaluate(() => localStorage.clear()); await S.go('&seed=20261217');
+  await page.click('#bnew'); await page.waitForTimeout(200);
+  ok(await page.isVisible('#modepick') && await page.isVisible('#lenpick'), 'New game shows mode and length');
+  await S.shot('setup');
+  await page.click('#modepick [data-mode="cozy"]'); await page.click('#lenpick [data-len="quick"]');
+  await page.click('#newworld'); await page.waitForFunction(() => window.__dead && /seed=\d{4}\b/.test(location.search), null, { timeout: 60000 }); await page.waitForTimeout(300);
+  await Q('window.__rr=renderer.render.bind(renderer);window.fast=on=>{renderer.render=on?()=>{}:window.__rr};fast(1)');
+  const seedA = await Q('SEED');
+  ok(seedA !== 20261217 && (await page.textContent('#worldn')) === 'World ' + seedA, 'Roll a new world loads a different world and reopens setup');
+  ok(await page.evaluate(() => document.querySelector('#modepick [data-mode="cozy"]').classList.contains('sel')), 'mode pick survives the reload');
+  await page.click('#newgo'); await page.waitForTimeout(300); if (await page.isVisible('#tipskip')) await page.click('#tipskip');
+  ok(await Q('RUN.mode==="cozy"&&RUN.len==="quick"&&ZONE_DAYS[0]===2&&ZONE_DAYS[1]===3&&SET.diff===0&&SET.horde===70'), 'Cozy + Quick apply their settings');
+  ok(await Q('!isBossNight(7)&&isBossNight(14)'), 'Cozy delays the Tank to week 2');
+  // cozy: dying wakes you at camp without your bag
+  await Q('zoneShown=2;state.bag.push({id:"bat"});player.x+=30;player.hp=1;hurt(player,50)'); await page.waitForTimeout(600);
+  ok(await Q('!gameOver&&running&&player.hp>30&&state.bag.length===0&&Math.hypot(player.x-campC().x,player.z-campC().z)<10'), 'Cozy: dying wakes you at camp with an empty bag');
+  await Q('camp.hp=1;damageStruct(camp,50)'); await page.waitForTimeout(300);
+  ok(await Q('!gameOver&&camp.hp>1'), 'Cozy: losing the camp does not end the run');
+  // sleep
+  ok(!(await page.isVisible('#sleepb')), 'no Sleep button by day');
+  await Q('for(const z of zombies)if(!z.gone)removeZombie(z);tutNight=true;dayT=.7;hordeTonight=false;hordeAt=-1;sealed=true;window.__cs=canSleep();sleep()'); await page.waitForTimeout(1500);
+  ok(await Q('window.__cs'), 'sleep is allowed on a quiet sealed night');
+  ok(await Q('day===1&&(dayT>=.93||dayT<.2)') || await Q('day===2'), 'sleeping skips to dawn');
+  await Q('dayT=.3;sealed=false'); ok(!(await Q('canSleep()')), 'no sleeping by day');
+  await Q('day=13;updateHUD()'); ok((await page.textContent('#dayt')).includes('Tank tomorrow'), 'the HUD warns the day before the Tank');
+  await Q('day=2;dayT=.3');
+  // save carries world + mode; Continue from another world goes back to the saved one
+  await page.keyboard.press('Escape'); await page.click('#bquit'); await page.waitForTimeout(200);
+  await S.go('&seed=4242'); ok((await Q('SEED')) === 4242, 'a seed in the link picks the world');
+  await page.click('#bcont'); await page.waitForFunction(s => window.__dead && window.__dead.ev('SEED') === s && window.__dead.ev('running'), seedA, { timeout: 60000 });
+  ok(await Q('RUN.mode==="cozy"&&RUN.len==="quick"&&day===2'), 'Continue returns to the saved world, mode and day');
+  await Q('window.__rr=renderer.render.bind(renderer);window.fast=on=>{renderer.render=on?()=>{}:window.__rr};fast(1)');
+  // win: run card
+  await Q('kills=12;killBy={walker:9,runner:3};searchedCount=4;rescueDay=3;dayT=.999'); await page.waitForTimeout(9000);
+  ok(await page.isVisible('#over') && (await page.textContent('#overt')).includes('Rescued'), 'winning shows the run card');
+  const tiles = await page.evaluate(() => [...document.querySelectorAll('#otiles div')].map(d => d.textContent));
+  ok(tiles.length === 5 && tiles[1].startsWith('12') && /^\d+score$/.test(tiles[4]) && +tiles[4].replace('score', '') > 2000, 'run card tiles count up to the real numbers: ' + tiles.join(' | '));
+  ok((await page.textContent('#obest')).includes('New best score') && (await page.textContent('#obest')).includes('Cozy · Quick') && (await page.textContent('#obest')).includes('9 walkers'), 'run card names the mode, world and kills');
+  await S.shot('runcard');
+  ok(await page.evaluate(() => JSON.parse(localStorage.getItem('deadacres_records')).w.cozy === 1), 'the rescue is recorded');
+  await page.click('#bnewworld'); await page.waitForFunction(s => window.__dead && window.__dead.ev('SEED') !== s && window.__dead.ev('running'), seedA, { timeout: 60000 });
+  ok(await Q('day===1&&!gameOver'), 'New world starts a fresh run on another world');
+  await page.waitForTimeout(300); if (await page.isVisible('#tipok')) await page.click('#tipok');
+  await page.keyboard.press('Escape'); await page.click('#bquit'); await page.waitForTimeout(200);
+  ok((await page.textContent('#recline')).includes('Rescued 1 time'), 'the title shows your record');
+  // arena record
+  await page.click('#barena'); await page.click('#as_d [data-d="4"]'); await page.click('#as_m [data-m="outskirts"]'); await page.click('#as_go'); await page.waitForTimeout(12500);
+  await Q('player.hp=1;hurt(player,50)'); await page.waitForTimeout(1500);
+  ok((await page.textContent('#otiles')).includes('#') && (await page.textContent('#obest')).includes('1 of 36'), 'arena run card shows the place and the arena card');
+  await S.shot('runcard_arena');
+  await page.click('#bovtitle'); await page.click('#barena'); await page.waitForTimeout(200);
+  ok((await page.textContent('#as_d [data-d="4"]')).includes('best #'), 'arena setup shows your best for that district');
+  ok(S.errors.length === 0, 'no console errors (replay): ' + S.errors.join(' | ')); await S.ctx.close();
 });
 
 await browser.close(); srv.close();
